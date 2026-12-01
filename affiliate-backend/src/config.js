@@ -1,0 +1,43 @@
+// Reads your settings from environment variables, in one place.
+// If something important is missing, the app stops with a clear message.
+
+function required(name) {
+  const value = process.env[name]?.trim();
+  if (!value) {
+    throw new Error(
+      `Missing setting ${name}. Locally: add it to the .env file. ` +
+        'On Vercel: Project → Settings → Environment Variables, then redeploy.'
+    );
+  }
+  return value;
+}
+
+function requiredSecret(name, minimumLength) {
+  const value = required(name);
+  if (value.length < minimumLength) {
+    throw new Error(`${name} must be at least ${minimumLength} characters long.`);
+  }
+  return value;
+}
+
+const optional = (name, fallback) => process.env[name]?.trim() || fallback;
+
+const port = Number(optional('PORT', '3000'));
+
+// Vercel provides the production domain automatically; SITE_URL overrides it.
+const vercelDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const defaultSiteUrl = vercelDomain ? `https://${vercelDomain}` : `http://localhost:${port}`;
+
+export const config = {
+  port,
+  supabaseUrl: required('SUPABASE_URL'),
+  supabaseSecretKey: required('SUPABASE_SECRET_KEY'),
+  adminPassword: requiredSecret('ADMIN_PASSWORD', 12),
+  sessionSecret: requiredSecret('SESSION_SECRET', 32),
+  siteUrl: optional('SITE_URL', defaultSiteUrl).replace(/\/+$/, ''),
+  siteName: optional('SITE_NAME', 'My Product Picks'),
+  siteDescription: optional(
+    'SITE_DESCRIPTION',
+    'Hand-picked products with honest pros and cons, so you can choose with confidence.'
+  ),
+};
