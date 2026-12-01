@@ -66,7 +66,8 @@ export const toFormValues = (product) => ({
   image_urls: product.image_urls.join('\n'),
 });
 
-// Submitted form -> { values (to refill the form), product (to save), errors }.
+// Submitted form -> { values (to refill the form), product (to save),
+// errors and fieldErrors (what to fix) }.
 export function parseProductForm(body, existing) {
   const values = {
     title: oneLine(body.title),
@@ -93,12 +94,17 @@ export function parseProductForm(body, existing) {
     image_urls: lines(values.image_urls),
   };
 
-  const errors = [];
+  const errors = []; // every problem, listed at the top of the form
+  const fieldErrors = {}; // the first problem for each box, shown under it
+  const fail = (field, message) => {
+    errors.push(message);
+    fieldErrors[field] ??= message;
+  };
 
   const checkText = (field, label, maximum) => {
-    if (!product[field]) errors.push(`${label} is required.`);
+    if (!product[field]) fail(field, `${label} is required.`);
     else if (product[field].length > maximum) {
-      errors.push(`${label} is too long (maximum ${maximum} characters).`);
+      fail(field, `${label} is too long (maximum ${maximum} characters).`);
     }
   };
   checkText('title', 'Title', 150);
@@ -107,46 +113,46 @@ export function parseProductForm(body, existing) {
   checkText('category', 'Category', 60);
 
   if (product.title && !product.slug) {
-    errors.push('Type a URL slug using English letters or numbers.');
+    fail('slug', 'Type a URL slug using English letters or numbers.');
   }
   if (product.category && !product.category_slug) {
-    errors.push('Category needs at least one English letter or number.');
+    fail('category', 'Category needs at least one English letter or number.');
   }
 
-  for (const [list, label] of [[product.pros, 'Pros'], [product.cons, 'Cons']]) {
-    if (list.length > 20) errors.push(`${label}: use at most 20 lines.`);
-    if (list.some((item) => item.length > 200)) {
-      errors.push(`${label}: keep each line under 200 characters.`);
+  for (const [field, label] of [['pros', 'Pros'], ['cons', 'Cons']]) {
+    if (product[field].length > 20) fail(field, `${label}: use at most 20 lines.`);
+    if (product[field].some((item) => item.length > 200)) {
+      fail(field, `${label}: keep each line under 200 characters.`);
     }
   }
 
-  if (product.image_urls.length === 0) errors.push('Add at least one image URL.');
-  if (product.image_urls.length > 10) errors.push('Use at most 10 images.');
+  if (product.image_urls.length === 0) fail('image_urls', 'Add at least one image URL.');
+  if (product.image_urls.length > 10) fail('image_urls', 'Use at most 10 images.');
   if (product.image_urls.some((url) => !isHttpsUrl(url) || url.length > 2000)) {
-    errors.push('Every image line must be a web address starting with https://');
+    fail('image_urls', 'Every image line must be a web address starting with https://');
   }
 
   const linkError = amazonLinkError(product.amazon_url);
-  if (linkError) errors.push(linkError);
+  if (linkError) fail('amazon_url', linkError);
 
   if (product.pinterest_board.length > 100) {
-    errors.push('Pinterest board name is too long (maximum 100 characters).');
+    fail('pinterest_board', 'Pinterest board name is too long (maximum 100 characters).');
   }
 
   // These fields are visible to visitors, so none of them may contain a price.
-  const publicText = {
-    Title: product.title,
-    'Short description': product.short_description,
-    'Full description': product.full_description,
-    Pros: product.pros.join('\n'),
-    Cons: product.cons.join('\n'),
-    Category: product.category,
-  };
-  for (const [label, text] of Object.entries(publicText)) {
+  const publicText = [
+    ['title', 'Title', product.title],
+    ['short_description', 'Short description', product.short_description],
+    ['full_description', 'Full description', product.full_description],
+    ['pros', 'Pros', product.pros.join('\n')],
+    ['cons', 'Cons', product.cons.join('\n')],
+    ['category', 'Category', product.category],
+  ];
+  for (const [field, label, text] of publicText) {
     if (mentionsPrice(text)) {
-      errors.push(`${label} seems to mention a price. Prices are not allowed on the site, so please remove it.`);
+      fail(field, `${label} seems to mention a price. Prices are not allowed on the site, so please remove it.`);
     }
   }
 
-  return { values, product, errors };
+  return { values, product, errors, fieldErrors };
 }

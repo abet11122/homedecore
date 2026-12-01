@@ -96,19 +96,19 @@ async function loadProduct(req, res, next) {
 // Creates a new product, or updates the loaded one.
 async function saveProduct(req, res) {
   const existing = res.locals.product;
-  const { values, product, errors } = parseProductForm(req.body ?? {}, existing);
+  const { values, product, errors, fieldErrors } = parseProductForm(req.body ?? {}, existing);
 
-  const showFormAgain = async (messages) =>
+  const showFormAgain = async (problems) =>
     res.status(422).send(
       formPage({
         values,
-        errors: messages,
+        ...problems,
         existing,
         categories: await listCategoryNames(),
       })
     );
 
-  if (errors.length > 0) return showFormAgain(errors);
+  if (errors.length > 0) return showFormAgain({ errors, fieldErrors });
 
   let saved;
   try {
@@ -118,9 +118,8 @@ async function saveProduct(req, res) {
   } catch (error) {
     // 23505 = "this value must be unique". Only the slug has that rule.
     if (error.code === '23505') {
-      return showFormAgain([
-        `Another product already uses /product/${product.slug}. Change the URL slug.`,
-      ]);
+      const message = `Another product already uses /product/${product.slug}. Change the URL slug.`;
+      return showFormAgain({ errors: [message], fieldErrors: { slug: message } });
     }
     throw error;
   }

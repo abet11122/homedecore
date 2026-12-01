@@ -1,6 +1,7 @@
 // The list of all products with edit, publish/unpublish and delete buttons.
 
 import { html } from '../../lib/html.js';
+import { externalIcon, plusIcon, successIcon } from './icons.js';
 import { adminLayout } from './layout.js';
 
 const MESSAGES = {
@@ -18,28 +19,35 @@ const formatDate = (value) =>
     timeZone: 'UTC',
   });
 
+export const statusBadge = (published) =>
+  html`<span class="badge ${published ? 'live' : 'draft'}">${published ? 'Published' : 'Draft'}</span>`;
+
 const row = (product) => html`
   <tr>
-    <td><img class="thumb" src="${product.image_urls[0]}" alt=""></td>
-    <td>
-      <a href="/admin/products/${product.id}/edit"><strong>${product.title}</strong></a>
-      <div class="muted">/product/${product.slug}</div>
+    <td class="cell-product">
+      <div class="product-summary">
+        <img class="thumb" src="${product.image_urls[0]}" alt="" width="56" height="56" loading="lazy">
+        <div>
+          <a class="product-title" href="/admin/products/${product.id}/edit">${product.title}</a>
+          <span class="sub">/product/${product.slug}</span>
+        </div>
+      </div>
     </td>
-    <td data-label="Category">${product.category}</td>
-    <td data-label="Pinterest board">${product.pinterest_board || '-'}</td>
-    <td data-label="Created">${formatDate(product.created_at)}</td>
-    <td>
-      <span class="badge ${product.published ? 'live' : 'draft'}">${product.published ? 'Published' : 'Draft'}</span>
+    <td class="cell-category">
+      ${product.category}
+      ${product.pinterest_board && html`<span class="sub">Board: ${product.pinterest_board}</span>`}
     </td>
-    <td>
-      <div class="actions">
+    <td class="cell-status">${statusBadge(product.published)}</td>
+    <td class="cell-date" data-label="Created">${formatDate(product.created_at)}</td>
+    <td class="cell-actions">
+      <div class="row-actions">
         <a class="button" href="/admin/products/${product.id}/edit">Edit</a>
         ${product.published
-          ? html`<a class="button" href="/product/${product.slug}" target="_blank" rel="noopener">View</a>`
-          : html`<a class="button" href="/admin/products/${product.id}/preview">Preview</a>`}
+          ? html`<a class="button view" href="/product/${product.slug}" target="_blank" rel="noopener">View ${externalIcon}</a>`
+          : html`<a class="button view" href="/admin/products/${product.id}/preview">Preview</a>`}
         <form method="post" action="/admin/products/${product.id}/publish">
           <input type="hidden" name="published" value="${product.published ? 'false' : 'true'}">
-          <button type="submit">${product.published ? 'Unpublish' : 'Publish'}</button>
+          <button type="submit" class="${product.published ? 'toggle' : 'toggle accent'}">${product.published ? 'Unpublish' : 'Publish'}</button>
         </form>
         <form method="post" action="/admin/products/${product.id}/delete"
               data-confirm="Delete &quot;${product.title}&quot; for good? This cannot be undone.">
@@ -52,33 +60,37 @@ const row = (product) => html`
 export function listPage({ products, message }) {
   const notice = Object.hasOwn(MESSAGES, message) ? MESSAGES[message] : null;
   const liveCount = products.filter((product) => product.published).length;
+  const draftCount = products.length - liveCount;
 
   return adminLayout({
     title: 'Products',
+    current: 'page',
     body: html`
-      <div class="heading">
+      <div class="page-head">
         <div>
           <h1>Products</h1>
-          <p class="muted">${products.length} in total, ${liveCount} published</p>
+          ${products.length > 0 && html`<p class="summary">${products.length} in total, ${liveCount} published, ${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'}</p>`}
         </div>
-        <a class="button primary" href="/admin/products/new">Add product</a>
+        ${products.length > 0 && html`<a class="button primary" href="/admin/products/new">${plusIcon} Add product</a>`}
       </div>
 
-      ${notice && html`<p class="notice" role="status">${notice}</p>`}
+      ${notice && html`<div class="notice" role="status">${successIcon}<p>${notice}</p></div>`}
 
       ${products.length === 0
-        ? html`<p>No products yet. Click <strong>Add product</strong> to create your first one.</p>`
-        : html`<div class="table-scroll">
+        ? html`<div class="panel empty">
+            <h2>No products yet</h2>
+            <p>Add your first product. You can preview it before visitors see it.</p>
+            <a class="button primary" href="/admin/products/new">${plusIcon} Add product</a>
+          </div>`
+        : html`<div class="panel table-panel">
             <table>
               <thead>
                 <tr>
-                  <th><span class="hidden">Image</span></th>
-                  <th>Title</th>
-                  <th>Category</th>
-                  <th>Pinterest board</th>
-                  <th>Created</th>
-                  <th>Status</th>
-                  <th>Actions</th>
+                  <th scope="col">Product</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Created</th>
+                  <th scope="col" class="cell-actions">Actions</th>
                 </tr>
               </thead>
               <tbody>${products.map(row)}</tbody>

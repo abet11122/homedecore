@@ -1,128 +1,181 @@
 // The add / edit product form.
 
 import { html } from '../../lib/html.js';
+import { backIcon, errorIcon, successIcon } from './icons.js';
 import { adminLayout } from './layout.js';
+import { statusBadge } from './list.js';
 
-const field = ({ name, label, hint, control }) => html`
-  <div class="field">
-    <label for="${name}">${label}</label>
-    ${hint && html`<p class="muted" id="${name}-hint">${hint}</p>`}
-    ${control}
-  </div>`;
+// One labelled box: its name, a short explanation, the input and any error.
+// "control" receives the attributes that connect the input to those texts.
+function field({ name, label, hint, error, optional = false, control }) {
+  const describedBy = [hint && `${name}-hint`, error && `${name}-error`].filter(Boolean).join(' ');
+  const attributes = html`id="${name}" name="${name}"
+    ${describedBy && html`aria-describedby="${describedBy}"`}
+    ${error && html`aria-invalid="true"`}`;
 
-function input(values, name, label, { hint, type = 'text', required = false, maxlength, list } = {}) {
-  return field({
-    name,
-    label,
-    hint,
-    control: html`<input id="${name}" name="${name}" type="${type}" value="${values[name]}"
-      ${required && html`required`}
-      ${maxlength && html`maxlength="${maxlength}"`}
-      ${list && html`list="${list}"`}
-      ${hint && html`aria-describedby="${name}-hint"`}>`,
-  });
-}
-
-function textarea(values, name, label, { hint, rows = 4, required = false, maxlength } = {}) {
-  return field({
-    name,
-    label,
-    hint,
-    control: html`<textarea id="${name}" name="${name}" rows="${rows}"
-      ${required && html`required`}
-      ${maxlength && html`maxlength="${maxlength}"`}
-      ${hint && html`aria-describedby="${name}-hint"`}>${values[name]}</textarea>`,
-  });
+  return html`
+    <div class="field">
+      <label for="${name}">${label} ${optional && html`<span class="optional">Optional</span>`}</label>
+      ${hint && html`<p class="hint" id="${name}-hint">${hint}</p>`}
+      ${control(attributes)}
+      ${error && html`<p class="field-error" id="${name}-error">${errorIcon}<span>${error}</span></p>`}
+    </div>`;
 }
 
 function savedNotice(product) {
-  return product.published
-    ? html`<p class="notice" role="status">Saved. Your page is live at
+  const message = product.published
+    ? html`Saved. Your page is live at
         <a href="/product/${product.slug}" target="_blank" rel="noopener">/product/${product.slug}</a>
-        (changes can take about a minute to appear).</p>`
-    : html`<p class="notice" role="status">Saved as a draft.
-        <a href="/admin/products/${product.id}/preview">Preview it</a>, then tick "Published" and save.</p>`;
+        (changes can take about a minute to appear).`
+    : html`Saved as a draft.
+        <a href="/admin/products/${product.id}/preview">Preview it</a>, then tick "Published" and save.`;
+  return html`<div class="notice" role="status">${successIcon}<p>${message}</p></div>`;
 }
 
-export function formPage({ values, errors = [], existing, categories = [], message }) {
+export function formPage({ values, errors = [], fieldErrors = {}, existing, categories = [], message }) {
   const heading = existing ? 'Edit product' : 'Add product';
   const action = existing ? `/admin/products/${existing.id}` : '/admin/products';
+
+  const input = (name, label, { type = 'text', required = false, maxlength, list, placeholder, prefix, ...rest } = {}) =>
+    field({
+      name,
+      label,
+      error: fieldErrors[name],
+      optional: !required,
+      ...rest,
+      control: (attributes) => {
+        const box = html`<input ${attributes} type="${type}" value="${values[name]}"
+          ${required && html`required`}
+          ${maxlength && html`maxlength="${maxlength}"`}
+          ${list && html`list="${list}"`}
+          ${placeholder && html`placeholder="${placeholder}"`}>`;
+        return prefix
+          ? html`<div class="input-group"><span aria-hidden="true">${prefix}</span>${box}</div>`
+          : box;
+      },
+    });
+
+  const textarea = (name, label, { rows = 4, required = false, maxlength, placeholder, ...rest } = {}) =>
+    field({
+      name,
+      label,
+      error: fieldErrors[name],
+      optional: !required,
+      ...rest,
+      control: (attributes) => html`<textarea ${attributes} rows="${rows}"
+        ${required && html`required`}
+        ${maxlength && html`maxlength="${maxlength}"`}
+        ${placeholder && html`placeholder="${placeholder}"`}>${values[name]}</textarea>`,
+    });
 
   return adminLayout({
     title: heading,
     body: html`
-      <div class="heading">
+      <a class="back-link" href="/admin">${backIcon} Back to products</a>
+      <div class="page-head">
         <h1>${heading}</h1>
-        ${existing && html`<a class="button" href="/admin/products/${existing.id}/preview">Preview</a>`}
       </div>
 
       ${message === 'saved' && existing && savedNotice(existing)}
 
       ${errors.length > 0 && html`<div class="notice error" role="alert">
-        <strong>Not saved. Please fix:</strong>
-        <ul>${errors.map((error) => html`<li>${error}</li>`)}</ul>
+        ${errorIcon}
+        <div>
+          <strong>Not saved. Please fix:</strong>
+          <ul>${errors.map((error) => html`<li>${error}</li>`)}</ul>
+        </div>
       </div>`}
 
-      <form method="post" action="${action}" class="product-form">
-        ${input(values, 'title', 'Title', { required: true, maxlength: 150 })}
-        ${input(values, 'slug', 'URL slug', {
-          maxlength: 80,
-          hint: 'The page address: /product/your-slug. Leave empty to create it from the title. Changing it later breaks links you have already pinned.',
-        })}
-        ${textarea(values, 'short_description', 'Short description', {
-          required: true,
-          maxlength: 300,
-          rows: 3,
-          hint: 'Shown on product cards, and used as the Google and Pinterest description.',
-        })}
-        ${textarea(values, 'full_description', 'Full description', {
-          required: true,
-          maxlength: 20000,
-          rows: 10,
-          hint: 'Plain text. Leave an empty line between paragraphs. Do not mention prices.',
-        })}
-        <div class="two-columns">
-          ${textarea(values, 'pros', 'Pros', { rows: 6, hint: 'One per line.' })}
-          ${textarea(values, 'cons', 'Cons', { rows: 6, hint: 'One per line.' })}
-        </div>
-        ${input(values, 'category', 'Category', {
-          required: true,
-          maxlength: 60,
-          list: 'category-options',
-          hint: 'Pick an existing one or type a new one.',
-        })}
-        <datalist id="category-options">
-          ${categories.map((name) => html`<option value="${name}"></option>`)}
-        </datalist>
-        ${textarea(values, 'image_urls', 'Image URLs', {
-          required: true,
-          rows: 5,
-          hint: 'One https:// address per line (up to 10). The first one is the main image. Use photos you have the right to use.',
-        })}
-        ${input(values, 'amazon_url', 'Amazon affiliate link', {
-          type: 'url',
-          required: true,
-          hint: 'A SiteStripe link: either amzn.to/... or an Amazon address containing tag=your-id.',
-        })}
-        ${input(values, 'pinterest_board', 'Pinterest board name', {
-          maxlength: 100,
-          hint: 'For your own reference. Visitors do not see it.',
-        })}
+      <div class="editor">
+        <form id="product-form" class="editor-main" method="post" action="${action}">
+          <section class="panel section">
+            <h2>Basics</h2>
+            ${input('title', 'Title', { required: true, maxlength: 150 })}
+            ${input('category', 'Category', {
+              required: true,
+              maxlength: 60,
+              list: 'category-options',
+              hint: 'Pick an existing one or type a new one.',
+            })}
+            <datalist id="category-options">
+              ${categories.map((name) => html`<option value="${name}"></option>`)}
+            </datalist>
+            ${input('slug', 'URL slug', {
+              maxlength: 80,
+              prefix: '/product/',
+              hint: 'Leave empty to create it from the title. Changing it later breaks links you have already pinned.',
+            })}
+          </section>
 
-        <label class="checkbox">
-          <input type="checkbox" name="published" ${values.published && html`checked`}>
-          Published (visible to visitors)
-        </label>
+          <section class="panel section">
+            <h2>Description</h2>
+            ${textarea('short_description', 'Short description', {
+              required: true,
+              maxlength: 300,
+              rows: 3,
+              hint: 'Shown on product cards, and used as the Google and Pinterest description.',
+            })}
+            ${textarea('full_description', 'Full description', {
+              required: true,
+              maxlength: 20000,
+              rows: 10,
+              hint: 'Plain text. Leave an empty line between paragraphs. Do not mention prices.',
+            })}
+          </section>
 
-        <div class="actions">
-          <button type="submit" class="primary">Save product</button>
-          <a class="button" href="/admin">Back to list</a>
-        </div>
-      </form>
+          <section class="panel section">
+            <h2>Pros and cons</h2>
+            <div class="two-columns">
+              ${textarea('pros', 'Pros', { rows: 6, hint: 'One per line.' })}
+              ${textarea('cons', 'Cons', { rows: 6, hint: 'One per line.' })}
+            </div>
+          </section>
 
-      ${existing && html`<form method="post" action="/admin/products/${existing.id}/delete" class="delete-zone"
-        data-confirm="Delete &quot;${existing.title}&quot; for good? This cannot be undone.">
-        <button type="submit" class="danger">Delete this product</button>
-      </form>`}`,
+          <section class="panel section">
+            <h2>Images and links</h2>
+            ${textarea('image_urls', 'Image URLs', {
+              required: true,
+              rows: 4,
+              placeholder: 'https://',
+              hint: 'One https:// address per line (up to 10). The first one is the main image. Use photos you have the right to use.',
+            })}
+            <ul class="previews" data-previews-for="image_urls" aria-label="Image previews"></ul>
+            ${input('amazon_url', 'Amazon affiliate link', {
+              type: 'url',
+              required: true,
+              placeholder: 'https://amzn.to/',
+              hint: 'A SiteStripe link: either amzn.to/... or an Amazon address containing tag=your-id.',
+            })}
+            ${input('pinterest_board', 'Pinterest board name', {
+              maxlength: 100,
+              hint: 'For your own reference. Visitors do not see it.',
+            })}
+          </section>
+        </form>
+
+        <aside class="editor-side">
+          <section class="panel section">
+            <div class="side-head">
+              <h2>Publishing</h2>
+              ${existing && statusBadge(existing.published)}
+            </div>
+            <label class="checkbox">
+              <input type="checkbox" name="published" form="product-form" ${values.published && html`checked`}>
+              <span>
+                Published
+                <span class="hint">Visitors can see this product.</span>
+              </span>
+            </label>
+            <button type="submit" form="product-form" class="primary" data-busy-label="Saving...">Save product</button>
+            ${existing && html`<a class="button" href="/admin/products/${existing.id}/preview">Preview</a>
+              <p class="hint">Preview shows the last saved version.</p>`}
+          </section>
+
+          ${existing && html`<form method="post" action="/admin/products/${existing.id}/delete" class="delete-zone"
+            data-confirm="Delete &quot;${existing.title}&quot; for good? This cannot be undone.">
+            <button type="submit" class="danger">Delete this product</button>
+          </form>`}
+        </aside>
+      </div>`,
   });
 }

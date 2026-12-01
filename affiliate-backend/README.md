@@ -40,6 +40,7 @@ affiliate-backend/
         ├── error.js        "not found" and "something went wrong"
         └── admin/
             ├── layout.js   admin frame
+            ├── icons.js    small icons
             ├── login.js    password screen
             ├── list.js     product list and buttons
             └── form.js     add / edit form
