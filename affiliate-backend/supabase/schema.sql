@@ -21,6 +21,9 @@ create table if not exists public.products (
   published         boolean     not null default false
 );
 
+-- Your own HTML page for a product (empty = use the normal product page).
+alter table public.products add column if not exists custom_html text not null default '';
+
 -- Indexes keep the homepage and category pages fast.
 create index if not exists products_latest_idx
   on public.products (created_at desc) where published;

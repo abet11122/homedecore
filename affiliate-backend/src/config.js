@@ -35,9 +35,12 @@ export const config = {
   adminPassword: requiredSecret('ADMIN_PASSWORD', 12),
   sessionSecret: requiredSecret('SESSION_SECRET', 32),
   siteUrl: optional('SITE_URL', defaultSiteUrl).replace(/\/+$/, ''),
-  siteName: optional('SITE_NAME', 'My Product Picks'),
+  siteName: optional('SITE_NAME', 'Cozy Nest Ideas'),
+  siteTagline: optional('SITE_TAGLINE', 'Considered interiors for real homes'),
   siteDescription: optional(
     'SITE_DESCRIPTION',
-    'Hand-picked products with honest pros and cons, so you can choose with confidence.'
+    'Hand-picked home decor with honest pros and cons, so you can choose with confidence.'
   ),
+  // Your main website: the shop links to its journal and policy pages.
+  mainSiteUrl: optional('MAIN_SITE_URL', 'https://www.cozynestideas.online').replace(/\/+$/, ''),
 };

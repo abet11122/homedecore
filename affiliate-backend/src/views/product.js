@@ -4,6 +4,7 @@
 import { config } from '../config.js';
 import { html } from '../lib/html.js';
 import { DISCLOSURE, layout } from './layout.js';
+import { card } from './listing.js';
 
 // Search results show about 160 characters. Cut at a word, not mid-word.
 function metaDescription(text) {
@@ -28,7 +29,27 @@ const checkList = (heading, className, items) =>
     <ul>${items.map((item) => html`<li>${item}</li>`)}</ul>
   </section>`;
 
-export function productPage({ product, categories, preview = false }) {
+// The SEO details of a product page, built from what you saved.
+export const productSeo = (product, preview = false) => ({
+  title: `${product.title} | ${config.siteName}`,
+  description: metaDescription(product.short_description),
+  path: `/product/${product.slug}`,
+  image: product.image_urls[0],
+  imageAlt: product.title,
+  type: 'article',
+  publishedAt: product.created_at,
+  noindex: preview,
+});
+
+// A plain link to Pinterest's save screen: no tracking script on your page.
+const pinterestLink = (product) =>
+  `https://www.pinterest.com/pin/create/button/?${new URLSearchParams({
+    url: `${config.siteUrl}/product/${product.slug}`,
+    media: product.image_urls[0],
+    description: `${product.title}. ${product.short_description}`,
+  })}`;
+
+export function productPage({ product, categories, related = [], preview = false }) {
   const [mainImage, ...moreImages] = product.image_urls;
 
   const body = html`
@@ -57,6 +78,7 @@ export function productPage({ product, categories, preview = false }) {
             </a>`
           )}
         </div>`}
+        <a class="pin-button" href="${pinterestLink(product)}" target="_blank" rel="noopener">Save to Pinterest</a>
       </div>
 
       <div class="buy-box">
@@ -74,17 +96,15 @@ export function productPage({ product, categories, preview = false }) {
       </div>`}
 
       ${adSlot('bottom')}
-    </article>`;
+    </article>
+
+    ${related.length > 0 && html`<section class="related">
+      <h2>More in ${product.category}</h2>
+      <ul class="grid">${related.map((item) => card(item, 4, 'h3'))}</ul>
+    </section>`}`;
 
   return layout({
-    title: `${product.title} | ${config.siteName}`,
-    description: metaDescription(product.short_description),
-    path: `/product/${product.slug}`,
-    image: mainImage,
-    imageAlt: product.title,
-    type: 'article',
-    publishedAt: product.created_at,
-    noindex: preview,
+    ...productSeo(product, preview),
     categories,
     activeCategory: product.category_slug,
     body,

@@ -14,6 +14,7 @@ import {
   sameOriginOnly,
   startSession,
 } from '../lib/auth.js';
+import { MAX_IMAGE_BYTES, storeImage } from '../lib/images.js';
 import {
   createProduct,
   deleteProduct,
@@ -25,8 +26,10 @@ import {
 } from '../lib/products.js';
 import { EMPTY_FORM, parseProductForm, toFormValues } from '../lib/validate.js';
 import { formPage } from '../views/admin/form.js';
+import { adminLayout } from '../views/admin/layout.js';
 import { listPage } from '../views/admin/list.js';
 import { loginPage } from '../views/admin/login.js';
+import { CUSTOM_PAGE_SANDBOX, customPreviewFrame, customProductPage } from '../views/custom-product.js';
 import { productPage } from '../views/product.js';
 
 export const adminRouter = Router();
@@ -44,7 +47,8 @@ adminRouter.use((req, res, next) => {
   next();
 });
 
-adminRouter.use(express.urlencoded({ extended: false, limit: '200kb' }));
+// Large enough for a product form with your own HTML page in it.
+adminRouter.use(express.urlencoded({ extended: false, limit: '2mb' }));
 adminRouter.use(sameOriginOnly);
 
 // ── Log in (the only pages open without a password) ───────────────────
@@ -77,6 +81,19 @@ adminRouter.use(requireLogin);
 adminRouter.post('/logout', (req, res) => {
   endSession(req, res);
   res.redirect(303, '/admin/login');
+});
+
+// Photo upload: the browser sends one picture at a time.
+adminRouter.post('/images', express.raw({ type: 'image/*', limit: MAX_IMAGE_BYTES }), async (req, res) => {
+  try {
+    const url = await storeImage(req.body);
+    if (!url) return res.status(415).json({ error: 'That file is not a JPG, PNG, WebP or GIF photo.' });
+    res.json({ url });
+  } catch (error) {
+    console.error(error);
+    // Only you can reach this address, so the reason is safe to show.
+    res.status(502).json({ error: `The photo could not be stored. ${error.message}` });
+  }
 });
 
 adminRouter.get('/', async (req, res) => {
@@ -121,6 +138,13 @@ async function saveProduct(req, res) {
       const message = `Another product already uses /product/${product.slug}. Change the URL slug.`;
       return showFormAgain({ errors: [message], fieldErrors: { slug: message } });
     }
+    // PGRST204 = the database has no column for it yet.
+    if (error.code === 'PGRST204' && product.custom_html !== undefined) {
+      const message =
+        'Your database needs one update before you can use your own page. In the Supabase SQL Editor, run: ' +
+        "alter table public.products add column if not exists custom_html text not null default '';";
+      return showFormAgain({ errors: [message], fieldErrors: { custom_html: message } });
+    }
     throw error;
   }
 
@@ -150,13 +174,24 @@ adminRouter.post('/products/:id', loadProduct, saveProduct);
 
 // Shows a draft exactly as visitors would see it.
 adminRouter.get('/products/:id/preview', loadProduct, async (req, res) => {
-  res.send(
-    productPage({
-      product: res.locals.product,
-      categories: await listCategories(),
-      preview: true,
-    })
-  );
+  const { product } = res.locals;
+  if (product.custom_html) {
+    return res.send(
+      adminLayout({ title: 'Preview', body: customPreviewFrame(product) })
+    );
+  }
+  res.send(productPage({ product, categories: await listCategories(), preview: true }));
+});
+
+// Your own page, shown inside the preview frame above.
+adminRouter.get('/products/:id/preview/page', loadProduct, (req, res) => {
+  res.set({
+    'Content-Security-Policy': `sandbox ${CUSTOM_PAGE_SANDBOX}; frame-ancestors 'self'`,
+    'X-Frame-Options': 'SAMEORIGIN',
+  });
+  const { product } = res.locals;
+  if (!product.custom_html) return res.redirect(303, `/admin/products/${product.id}/preview`);
+  res.send(customProductPage({ product, preview: true }));
 });
 
 adminRouter.post('/products/:id/publish', loadProduct, async (req, res) => {

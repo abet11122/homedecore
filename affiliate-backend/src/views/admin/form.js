@@ -55,7 +55,7 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
       },
     });
 
-  const textarea = (name, label, { rows = 4, required = false, maxlength, placeholder, ...rest } = {}) =>
+  const textarea = (name, label, { rows = 4, required = false, maxlength, placeholder, code, ...rest } = {}) =>
     field({
       name,
       label,
@@ -63,6 +63,7 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
       optional: !required,
       ...rest,
       control: (attributes) => html`<textarea ${attributes} rows="${rows}"
+        ${code && html`class="code" spellcheck="false"`}
         ${required && html`required`}
         ${maxlength && html`maxlength="${maxlength}"`}
         ${placeholder && html`placeholder="${placeholder}"`}>${values[name]}</textarea>`,
@@ -116,10 +117,10 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
               hint: 'Shown on product cards, and used as the Google and Pinterest description.',
             })}
             ${textarea('full_description', 'Full description', {
-              required: true,
+              optional: false,
               maxlength: 20000,
               rows: 10,
-              hint: 'Plain text. Leave an empty line between paragraphs. Do not mention prices.',
+              hint: 'Plain text. Leave an empty line between paragraphs. Do not mention prices. Not needed if you add your own page below.',
             })}
           </section>
 
@@ -133,11 +134,17 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
 
           <section class="panel section">
             <h2>Images and links</h2>
+            <div class="field">
+              <label for="photo_files">Upload photos <span class="optional">Optional</span></label>
+              <p class="hint">Choose pictures from your computer or phone. Their addresses are added below. Use only photos you have the right to use.</p>
+              <input id="photo_files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+              <p class="upload-status" data-upload-status role="status"></p>
+            </div>
             ${textarea('image_urls', 'Image URLs', {
               required: true,
               rows: 4,
               placeholder: 'https://',
-              hint: 'One https:// address per line (up to 10). The first one is the main image. Use photos you have the right to use.',
+              hint: 'Filled in when you upload. You can also paste https:// addresses, one per line (up to 10). The first one is the main image.',
             })}
             <ul class="previews" data-previews-for="image_urls" aria-label="Image previews"></ul>
             ${input('amazon_url', 'Amazon affiliate link', {
@@ -149,6 +156,22 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
             ${input('pinterest_board', 'Pinterest board name', {
               maxlength: 100,
               hint: 'For your own reference. Visitors do not see it.',
+            })}
+          </section>
+
+          <section class="panel section">
+            <h2>Your own page</h2>
+            <div class="field">
+              <label for="custom_html_file">Choose an HTML file <span class="optional">Optional</span></label>
+              <p class="hint">If you add a page here, it replaces the normal product page. Cards, search titles and the address still come from the boxes above.</p>
+              <input id="custom_html_file" type="file" accept=".html,.htm,text/html" data-fills="custom_html">
+              <p class="field-error" data-file-message hidden></p>
+            </div>
+            ${textarea('custom_html', 'Page code', {
+              rows: 12,
+              code: true,
+              placeholder: '<!doctype html>',
+              hint: 'One complete HTML file with its styles inside. Images need full https:// addresses. Put {{amazon_button}} where you want the Amazon button; if you leave it out, the button is added at the bottom. Delete all the code to go back to the normal page.',
             })}
           </section>
         </form>

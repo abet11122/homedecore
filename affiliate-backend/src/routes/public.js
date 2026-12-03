@@ -10,6 +10,7 @@ import {
   listSitemapEntries,
 } from '../lib/products.js';
 import { SLUG_PATTERN } from '../lib/slug.js';
+import { CUSTOM_PAGE_SANDBOX, customProductPage } from '../views/custom-product.js';
 import { listingPage } from '../views/listing.js';
 import { productPage } from '../views/product.js';
 
@@ -83,7 +84,14 @@ publicRouter.get('/product/:slug', async (req, res, next) => {
   if (!product) return next(); // unknown or unpublished
 
   cacheBriefly(res);
-  res.send(productPage({ product, categories }));
+  // Did you upload your own page for this product? Then that is the page.
+  if (product.custom_html) {
+    res.set('Content-Security-Policy', `sandbox ${CUSTOM_PAGE_SANDBOX}`);
+    return res.send(customProductPage({ product }));
+  }
+  const sameCategory = await listPublished({ categorySlug: product.category_slug });
+  const related = sameCategory.products.filter((item) => item.slug !== product.slug).slice(0, 4);
+  res.send(productPage({ product, categories, related }));
 });
 
 publicRouter.get('/sitemap.xml', async (req, res) => {

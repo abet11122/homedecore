@@ -23,6 +23,22 @@ const PRICE_PATTERNS = [
 
 export const mentionsPrice = (text) => PRICE_PATTERNS.some((pattern) => pattern.test(text));
 
+export const MAX_CUSTOM_HTML = 300_000; // characters
+
+const CURRENCY_ENTITIES = { dollar: '$', pound: '£', euro: '€', yen: '¥', nbsp: ' ' };
+
+// The words a visitor would read in a piece of HTML (no code, styles or tags).
+export const visibleText = (markup) =>
+  markup
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<(?:"[^"]*"|'[^']*'|[^'">])*>/g, ' ')
+    .replace(/&(dollar|pound|euro|yen|nbsp);/g, (_, name) => CURRENCY_ENTITIES[name])
+    .replace(/&#(x?)([0-9a-f]{1,6});/gi, (entity, hex, digits) => {
+      const code = parseInt(digits, hex ? 16 : 10);
+      return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    });
+
 const isHttpsUrl = (value) => URL.canParse(value) && new URL(value).protocol === 'https:';
 
 // Returns an error message, or null when the link is fine.
@@ -55,12 +71,14 @@ const bulletList = (value) => lines(value).map((line) => line.replace(/^[-*•]\
 
 export const EMPTY_FORM = {
   title: '', slug: '', short_description: '', full_description: '', pros: '', cons: '',
-  category: '', image_urls: '', amazon_url: '', pinterest_board: '', published: false,
+  category: '', image_urls: '', amazon_url: '', pinterest_board: '', custom_html: '',
+  published: false,
 };
 
 // Database row -> text for the edit form.
 export const toFormValues = (product) => ({
   ...product,
+  custom_html: product.custom_html ?? '',
   pros: product.pros.join('\n'),
   cons: product.cons.join('\n'),
   image_urls: product.image_urls.join('\n'),
@@ -80,6 +98,7 @@ export function parseProductForm(body, existing) {
     image_urls: clean(body.image_urls),
     amazon_url: clean(body.amazon_url),
     pinterest_board: oneLine(body.pinterest_board),
+    custom_html: clean(body.custom_html),
     published: body.published === 'on',
   };
 
@@ -93,6 +112,8 @@ export function parseProductForm(body, existing) {
     cons: bulletList(values.cons),
     image_urls: lines(values.image_urls),
   };
+  // Only send your own page to the database when there is one to save or remove.
+  if (!product.custom_html && !existing?.custom_html) delete product.custom_html;
 
   const errors = []; // every problem, listed at the top of the form
   const fieldErrors = {}; // the first problem for each box, shown under it
@@ -109,8 +130,15 @@ export function parseProductForm(body, existing) {
   };
   checkText('title', 'Title', 150);
   checkText('short_description', 'Short description', 300);
-  checkText('full_description', 'Full description', 20000);
+  // With your own page, the full description is not shown, so it may stay empty.
+  if (product.full_description || !values.custom_html) {
+    checkText('full_description', 'Full description', 20000);
+  }
   checkText('category', 'Category', 60);
+
+  if (values.custom_html.length > MAX_CUSTOM_HTML) {
+    fail('custom_html', 'Your page is too large (maximum 300,000 characters). Link to images instead of putting them inside the file.');
+  }
 
   if (product.title && !product.slug) {
     fail('slug', 'Type a URL slug using English letters or numbers.');
@@ -147,6 +175,7 @@ export function parseProductForm(body, existing) {
     ['pros', 'Pros', product.pros.join('\n')],
     ['cons', 'Cons', product.cons.join('\n')],
     ['category', 'Category', product.category],
+    ['custom_html', 'Your own page', visibleText(values.custom_html.slice(0, MAX_CUSTOM_HTML))],
   ];
   for (const [field, label, text] of publicText) {
     if (mentionsPrice(text)) {

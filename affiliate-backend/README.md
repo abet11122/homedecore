@@ -27,6 +27,7 @@ affiliate-backend/
     │   ├── supabase.js     database connection
     │   ├── products.js     all database reads and writes
     │   ├── validate.js     checks the admin form
+    │   ├── images.js       stores uploaded photos
     │   ├── slug.js         makes web addresses from text
     │   ├── html.js         builds HTML safely
     │   └── auth.js         password login and protection
@@ -37,6 +38,7 @@ affiliate-backend/
         ├── layout.js       header, footer, SEO tags
         ├── listing.js      product grid (home and category)
         ├── product.js      single product page
+        ├── custom-product.js  product page made from your own HTML
         ├── error.js        "not found" and "something went wrong"
         └── admin/
             ├── layout.js   admin frame
@@ -190,6 +192,29 @@ npx vercel@latest --prod
 - Paste your HTML between the backticks and put product data in with `${...}`, for example `<h1>${product.title}</h1>`.
 - Keep the disclosure line, the `rel="sponsored nofollow noopener"` on the Amazon link, and the SEO tags.
 - Do **not** add `public/index.html`: it would replace the database homepage.
+
+## Your own HTML page for one product
+
+In the product form, **Your own page** lets you choose an HTML file (or paste its code). That page then replaces the normal page for that product only.
+
+- If your database was created before this feature, run this once in the Supabase SQL Editor:
+
+  ```sql
+  alter table public.products add column if not exists custom_html text not null default '';
+  ```
+
+- Use one complete file with the CSS inside it. Images and other files need full `https://` addresses.
+- Still fill in title, short description, category, image and Amazon link: cards, search results and social sharing use them.
+- SEO tags and the disclosure are added for you. Type `{{amazon_button}}` where you want the button. Without it (and without your own link to the product), the button is added at the bottom. `{{amazon_link}}`, `{{disclosure}}` and `{{ad_slot}}` also work.
+- Prices in the visible text are refused.
+- Scripts in your page run sealed off ("sandboxed") so they can never reach the admin panel. Some scripts, including AdSense and analytics, may not work on these pages.
+- To go back to the normal page, delete all the code and save.
+
+## Photos, Pinterest and related products
+
+- In the product form, **Upload photos** stores pictures in your Supabase project (a public bucket called `product-images`) and fills in their addresses. Large photos are made smaller first.
+- Every normal product page has a **Save to Pinterest** button and shows up to four more products from the same category.
+- The header and footer follow the Cozy Nest Ideas colours and link to the About, Privacy, Disclosure and Contact pages of your main website. Check that your privacy policy also covers this shop.
 
 ## 6. Adding AdSense later
 

@@ -3,13 +3,13 @@
 import { html } from '../lib/html.js';
 import { layout } from './layout.js';
 
-const card = (product, index) => html`
+export const card = (product, index, heading = 'h2') => html`
   <li class="card">
     <a href="/product/${product.slug}">
       <img src="${product.image_urls[0]}" alt="" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async">
       <div class="card-text">
         <p class="card-category">${product.category}</p>
-        <h2>${product.title}</h2>
+        <${heading} class="card-title">${product.title}</${heading}>
         <p>${product.short_description}</p>
       </div>
     </a>
@@ -36,7 +36,7 @@ export function listingPage({
     </div>
 
     ${products.length > 0
-      ? html`<ul class="grid">${products.map(card)}</ul>`
+      ? html`<ul class="grid">${products.map((product, index) => card(product, index))}</ul>`
       : html`<p class="empty">No products yet. Please check back soon.</p>`}
 
     ${(page > 1 || hasNext) && html`<nav class="pager" aria-label="Pages">

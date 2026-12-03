@@ -30,7 +30,22 @@ window.addEventListener('pageshow', () => {
   }
 });
 
-// 2. Show small pictures of the image addresses typed in the product form.
+// 2. Choosing an HTML file puts its code into the "Page code" box.
+for (const picker of document.querySelectorAll('input[type="file"][data-fills]')) {
+  const target = document.getElementById(picker.dataset.fills);
+  const message = picker.parentElement.querySelector('[data-file-message]');
+  picker.addEventListener('change', async () => {
+    const file = picker.files[0];
+    if (!file) return;
+    const code = await file.text();
+    const tooBig = code.length > 300000;
+    message.hidden = !tooBig;
+    message.textContent = tooBig ? 'This file is too large (maximum 300,000 characters).' : '';
+    if (!tooBig) target.value = code;
+  });
+}
+
+// 3. Show small pictures of the image addresses typed in the product form.
 const imageBox = document.querySelector('#image_urls');
 const previewList = document.querySelector('[data-previews-for="image_urls"]');
 
@@ -65,4 +80,75 @@ if (imageBox && previewList) {
     timer = setTimeout(showPreviews, 600); // wait until typing pauses
   });
   showPreviews();
+}
+
+// 4. Upload photos: each one is made smaller in the browser, stored in your
+//    Supabase project, and its address is added to the "Image URLs" box.
+const photoPicker = document.querySelector('#photo_files');
+const uploadStatus = document.querySelector('[data-upload-status]');
+
+async function shrink(file) {
+  if (file.type === 'image/gif') return file; // keeps the animation
+  const picture = await createImageBitmap(file).catch(() => {
+    throw new Error('This kind of file cannot be read. Use a JPG or PNG photo.');
+  });
+  const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(picture.width * scale);
+  canvas.height = Math.round(picture.height * scale);
+  const context = canvas.getContext('2d');
+  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+
+  const encode = (type) => new Promise((resolve) => canvas.toBlob(resolve, type, 0.85));
+  const webp = await encode('image/webp');
+  if (webp?.type === 'image/webp') return webp;
+  context.globalCompositeOperation = 'destination-over'; // white behind see-through parts
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  return encode('image/jpeg');
+}
+
+async function uploadPhoto(file) {
+  const picture = await shrink(file);
+  const response = await fetch('/admin/images', {
+    method: 'POST',
+    headers: { 'content-type': picture.type },
+    body: picture,
+  });
+  if (response.redirected) throw new Error('You were logged out. Copy your text, then log in again.');
+  const reply = await response.json().catch(() => ({}));
+  if (!response.ok || !reply.url) {
+    throw new Error(reply.error ?? (response.status === 413 ? 'The photo is too large.' : 'The upload failed. Try again.'));
+  }
+  return reply.url;
+}
+
+if (photoPicker && imageBox) {
+  photoPicker.addEventListener('change', async () => {
+    const files = [...photoPicker.files];
+    if (files.length === 0) return;
+    const saveButtons = document.querySelectorAll('button[form="product-form"]');
+    for (const button of saveButtons) button.disabled = true; // wait for the addresses
+    const failures = [];
+
+    for (const [index, file] of files.entries()) {
+      uploadStatus.textContent = `Uploading photo ${index + 1} of ${files.length}...`;
+      try {
+        const address = await uploadPhoto(file);
+        imageBox.value = [imageBox.value.trim(), address].filter(Boolean).join('\n');
+        showPreviews();
+      } catch (error) {
+        failures.push(`${file.name}: ${error.message}`);
+      }
+    }
+
+    const added = files.length - failures.length;
+    uploadStatus.textContent = [
+      added > 0 ? `Added ${added} ${added === 1 ? 'photo' : 'photos'}. Click "Save product" to keep ${added === 1 ? 'it' : 'them'}.` : '',
+      ...failures,
+    ].filter(Boolean).join('\n');
+    uploadStatus.classList.toggle('failed', failures.length > 0);
+    for (const button of saveButtons) button.disabled = false;
+    photoPicker.value = '';
+  });
 }
