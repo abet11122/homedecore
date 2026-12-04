@@ -133,8 +133,15 @@ publicRouter.get('/product/:slug', async (req, res, next) => {
     res.set('Content-Security-Policy', `sandbox ${CUSTOM_PAGE_SANDBOX}`);
     return res.send(customProductPage({ product }));
   }
-  const sameCategory = await listPublished({ categorySlug: product.category_slug });
-  const related = sameCategory.products.filter((item) => item.slug !== product.slug).slice(0, 4);
+  // "You may also like": same category first, then the newest from others.
+  const [sameCategory, newest] = await Promise.all([
+    listPublished({ categorySlug: product.category_slug }),
+    listPublished(),
+  ]);
+  const seen = new Set([product.slug]);
+  const related = [...sameCategory.products, ...newest.products]
+    .filter((item) => !seen.has(item.slug) && seen.add(item.slug))
+    .slice(0, 3);
   res.send(productPage({ product, categories, related }));
 });
 

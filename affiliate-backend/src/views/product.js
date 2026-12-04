@@ -151,7 +151,7 @@ export function productPage({ product, categories, related = [], preview = false
     </article>
 
     ${related.length > 0 && html`<section class="related">
-      <h2>More in ${product.category}</h2>
+      <h2>You may also like</h2>
       ${productGrid(related, 'h3')}
     </section>`}`;
 
