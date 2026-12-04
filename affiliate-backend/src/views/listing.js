@@ -18,8 +18,9 @@ export const card = (product, index, heading = 'h2') => html`
     </a>
   </li>`;
 
+// One or two products get wide side-by-side tiles instead of a mostly empty row.
 export const productGrid = (products, heading = 'h2') =>
-  html`<ul class="grid">${products.map((product, index) => card(product, index, heading))}</ul>`;
+  html`<ul class="${products.length <= 2 ? 'grid grid-few' : 'grid'}">${products.map((product, index) => card(product, index, heading))}</ul>`;
 
 // "All" plus one link per category; the current one is marked.
 export const categoryFilter = (categories, active) =>

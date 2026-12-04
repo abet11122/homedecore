@@ -162,6 +162,10 @@ export function productPage({ product, categories, related = [], preview = false
       </div>
     </article>
 
+    <div class="mobile-buy-bar">
+      <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
+    </div>
+
     ${related.length > 0 && html`<section class="related">
       <h2>You may also like</h2>
       ${productGrid(related, 'h3')}
