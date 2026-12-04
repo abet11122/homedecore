@@ -1,7 +1,7 @@
-// The list of all products with edit, publish/unpublish and delete buttons.
+// The product list: search, filter tabs, and edit / publish / delete buttons.
 
 import { html } from '../../lib/html.js';
-import { externalIcon, plusIcon, successIcon } from './icons.js';
+import { externalIcon, plusIcon, searchIcon, starIcon, successIcon } from './icons.js';
 import { adminLayout } from './layout.js';
 
 const MESSAGES = {
@@ -11,7 +11,7 @@ const MESSAGES = {
   missing: 'That product no longer exists.',
 };
 
-const formatDate = (value) =>
+export const formatDate = (value) =>
   new Date(value).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'short',
@@ -22,14 +22,37 @@ const formatDate = (value) =>
 export const statusBadge = (published) =>
   html`<span class="badge ${published ? 'live' : 'draft'}">${published ? 'Published' : 'Draft'}</span>`;
 
-const row = (product) => html`
+// Things that would make a product page better. Empty when nothing is missing.
+export function productIssues(product) {
+  const issues = [];
+  if (product.image_urls.length < 2) issues.push('Add more photos');
+  if ((product.specs ?? []).length === 0) issues.push('Add key details');
+  if (product.pros.length === 0 && product.cons.length === 0) issues.push('Add pros and cons');
+  return issues;
+}
+
+export const thumb = (product) =>
+  html`<img class="thumb" src="${product.image_urls[0]}" alt="" width="48" height="48" loading="lazy">`;
+
+const TABS = [
+  ['all', 'All', () => true],
+  ['published', 'Published', (product) => product.published],
+  ['draft', 'Drafts', (product) => !product.published],
+  ['featured', 'Featured', (product) => product.featured],
+  ['attention', 'Needs attention', (product) => productIssues(product).length > 0],
+];
+
+const row = (product) => {
+  const issues = productIssues(product);
+  return html`
   <tr>
     <td class="cell-product">
       <div class="product-summary">
-        <img class="thumb" src="${product.image_urls[0]}" alt="" width="56" height="56" loading="lazy">
+        ${thumb(product)}
         <div>
           <a class="product-title" href="/admin/products/${product.id}/edit">${product.title}</a>
-          <span class="sub">/product/${product.slug}</span>
+          ${product.featured && html`<span class="featured-mark" title="Featured on the homepage">${starIcon}<span class="hidden">Featured</span></span>`}
+          ${issues.length > 0 && html`<span class="issues">${issues.join(' · ')}</span>`}
         </div>
       </div>
     </td>
@@ -38,7 +61,7 @@ const row = (product) => html`
       ${product.pinterest_board && html`<span class="sub">Board: ${product.pinterest_board}</span>`}
     </td>
     <td class="cell-status">${statusBadge(product.published)}</td>
-    <td class="cell-date" data-label="Created">${formatDate(product.created_at)}</td>
+    <td class="cell-date" data-label="Added">${formatDate(product.created_at)}</td>
     <td class="cell-actions">
       <div class="row-actions">
         <a class="button" href="/admin/products/${product.id}/edit">Edit</a>
@@ -56,22 +79,30 @@ const row = (product) => html`
       </div>
     </td>
   </tr>`;
+};
 
-export function listPage({ products, message }) {
+export function listPage({ products, message, status = 'all', search = '' }) {
   const notice = Object.hasOwn(MESSAGES, message) ? MESSAGES[message] : null;
-  const liveCount = products.filter((product) => product.published).length;
-  const draftCount = products.length - liveCount;
+  const tab = TABS.find(([key]) => key === status) ?? TABS[0];
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (product) =>
+    words.every((word) => `${product.title} ${product.category} ${product.slug}`.toLowerCase().includes(word));
+  const shown = products.filter(tab[2]).filter(matches);
+  const link = (key) => {
+    const query = new URLSearchParams({ ...(key !== 'all' && { status: key }), ...(search && { q: search }) });
+    return `/admin/products${query.size ? `?${query}` : ''}`;
+  };
 
   return adminLayout({
     title: 'Products',
-    current: 'page',
+    section: 'products',
     body: html`
       <div class="page-head">
         <div>
           <h1>Products</h1>
-          ${products.length > 0 && html`<p class="summary">${products.length} in total, ${liveCount} published, ${draftCount} ${draftCount === 1 ? 'draft' : 'drafts'}</p>`}
+          <p class="summary">${products.length} in total</p>
         </div>
-        ${products.length > 0 && html`<a class="button primary" href="/admin/products/new">${plusIcon} Add product</a>`}
+        <a class="button primary" href="/admin/products/new">${plusIcon} Add product</a>
       </div>
 
       ${notice && html`<div class="notice" role="status">${successIcon}<p>${notice}</p></div>`}
@@ -83,18 +114,33 @@ export function listPage({ products, message }) {
             <a class="button primary" href="/admin/products/new">${plusIcon} Add product</a>
           </div>`
         : html`<div class="panel table-panel">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Product</th>
-                  <th scope="col">Category</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Created</th>
-                  <th scope="col" class="cell-actions">Actions</th>
-                </tr>
-              </thead>
-              <tbody>${products.map(row)}</tbody>
-            </table>
+            <div class="toolbar">
+              <nav class="tabs" aria-label="Filter products">
+                ${TABS.map(([key, label, test]) => html`<a href="${link(key)}"${
+                  key === tab[0] ? html` aria-current="page"` : ''
+                }>${label} <span class="count">${products.filter(test).length}</span></a>`)}
+              </nav>
+              <form class="search" method="get" action="/admin/products" role="search">
+                ${tab[0] !== 'all' && html`<input type="hidden" name="status" value="${tab[0]}">`}
+                <label class="hidden" for="q">Search products</label>
+                ${searchIcon}
+                <input id="q" name="q" type="search" value="${search}" placeholder="Search products">
+              </form>
+            </div>
+            ${shown.length === 0
+              ? html`<div class="empty"><p>No products match. <a href="/admin/products">Show all products</a></p></div>`
+              : html`<table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Product</th>
+                      <th scope="col">Category</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Added</th>
+                      <th scope="col" class="cell-actions">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>${shown.map(row)}</tbody>
+                </table>`}
           </div>`}`,
   });
 }

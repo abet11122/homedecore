@@ -71,8 +71,10 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
 
   return adminLayout({
     title: heading,
+    section: existing ? 'products' : 'new',
+    exact: !existing,
     body: html`
-      <a class="back-link" href="/admin">${backIcon} Back to products</a>
+      <a class="back-link" href="/admin/products">${backIcon} Back to products</a>
       <div class="page-head">
         <h1>${heading}</h1>
       </div>

@@ -27,7 +27,9 @@ import {
 import { EMPTY_FORM, parseProductForm, toFormValues } from '../lib/validate.js';
 import { formPage } from '../views/admin/form.js';
 import { adminLayout } from '../views/admin/layout.js';
+import { dashboardPage } from '../views/admin/dashboard.js';
 import { listPage } from '../views/admin/list.js';
+import { categoriesPage, sitePagesPage } from '../views/admin/store-pages.js';
 import { loginPage } from '../views/admin/login.js';
 import { CUSTOM_PAGE_SANDBOX, customPreviewFrame, customProductPage } from '../views/custom-product.js';
 import { productPage } from '../views/product.js';
@@ -97,7 +99,30 @@ adminRouter.post('/images', express.raw({ type: 'image/*', limit: MAX_IMAGE_BYTE
 });
 
 adminRouter.get('/', async (req, res) => {
-  res.send(listPage({ products: await listAll(), message: req.query.msg }));
+  // Older links such as /admin?msg=deleted go to the product list.
+  if (req.query.msg) return res.redirect(303, `/admin/products?msg=${encodeURIComponent(req.query.msg)}`);
+  res.send(dashboardPage({ products: await listAll() }));
+});
+
+const text = (value) => (typeof value === 'string' ? value.slice(0, 100) : '');
+
+adminRouter.get('/products', async (req, res) => {
+  res.send(
+    listPage({
+      products: await listAll(),
+      message: req.query.msg,
+      status: text(req.query.status),
+      search: text(req.query.q).trim(),
+    })
+  );
+});
+
+adminRouter.get('/categories', async (req, res) => {
+  res.send(categoriesPage({ products: await listAll() }));
+});
+
+adminRouter.get('/pages', (req, res) => {
+  res.send(sitePagesPage());
 });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,7 +130,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Looks up the product named in the address before the next step runs.
 async function loadProduct(req, res, next) {
   const product = UUID.test(req.params.id) ? await findById(req.params.id) : null;
-  if (!product) return res.redirect(303, '/admin?msg=missing');
+  if (!product) return res.redirect(303, '/admin/products?msg=missing');
   res.locals.product = product;
   next();
 }
@@ -147,12 +172,14 @@ async function saveProduct(req, res) {
     throw error;
   }
 
-  if (!saved) return res.redirect(303, '/admin?msg=missing');
+  if (!saved) return res.redirect(303, '/admin/products?msg=missing');
   res.redirect(303, `/admin/products/${saved.id}/edit?msg=saved`);
 }
 
 adminRouter.get('/products/new', async (req, res) => {
-  res.send(formPage({ values: EMPTY_FORM, categories: await listCategoryNames() }));
+  // "Add" on the Categories page fills in the category.
+  const values = { ...EMPTY_FORM, category: text(req.query.category) };
+  res.send(formPage({ values, categories: await listCategoryNames() }));
 });
 
 adminRouter.post('/products', saveProduct);
@@ -176,7 +203,7 @@ adminRouter.get('/products/:id/preview', loadProduct, async (req, res) => {
   const { product } = res.locals;
   if (product.custom_html) {
     return res.send(
-      adminLayout({ title: 'Preview', body: customPreviewFrame(product) })
+      adminLayout({ title: 'Preview', section: 'products', exact: false, body: customPreviewFrame(product) })
     );
   }
   res.send(productPage({ product, categories: await listCategories(), preview: true }));
@@ -196,10 +223,10 @@ adminRouter.get('/products/:id/preview/page', loadProduct, (req, res) => {
 adminRouter.post('/products/:id/publish', loadProduct, async (req, res) => {
   const published = req.body?.published === 'true';
   await updateProduct(res.locals.product.id, { published });
-  res.redirect(303, `/admin?msg=${published ? 'published' : 'unpublished'}`);
+  res.redirect(303, `/admin/products?msg=${published ? 'published' : 'unpublished'}`);
 });
 
 adminRouter.post('/products/:id/delete', loadProduct, async (req, res) => {
   await deleteProduct(res.locals.product.id);
-  res.redirect(303, '/admin?msg=deleted');
+  res.redirect(303, '/admin/products?msg=deleted');
 });

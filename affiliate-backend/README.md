@@ -46,7 +46,9 @@ affiliate-backend/
             ├── layout.js   admin frame
             ├── icons.js    small icons
             ├── login.js    password screen
+            ├── dashboard.js   overview
             ├── list.js     product list and buttons
+            ├── store-pages.js Categories and Site pages
             └── form.js     add / edit form
 ```
 
@@ -211,6 +213,14 @@ In the product form, **Your own page** lets you choose an HTML file (or paste it
 - Prices in the visible text are refused.
 - Scripts in your page run sealed off ("sandboxed") so they can never reach the admin panel. Some scripts, including AdSense and analytics, may not work on these pages.
 - To go back to the normal page, delete all the code and save.
+
+## The admin dashboard
+
+Log in at `/admin`. The menu on the left (a top bar on phones) has:
+
+- **Dashboard**: product numbers, products that need attention (fewer than two photos, no key details, or no pros and cons) and the latest products.
+- **Products**: search, and tabs for All, Published, Drafts, Featured and Needs attention.
+- **Add product**, **Categories** (product counts, and "Add" fills the category in for you) and **Site pages** (links to every page, the sitemap, robots.txt and ads.txt).
 
 ## Affiliate site pages
 
