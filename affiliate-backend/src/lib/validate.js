@@ -72,13 +72,20 @@ const bulletList = (value) => lines(value).map((line) => line.replace(/^[-*•]\
 export const EMPTY_FORM = {
   title: '', slug: '', short_description: '', full_description: '', pros: '', cons: '',
   category: '', image_urls: '', amazon_url: '', pinterest_board: '', custom_html: '',
-  published: false,
+  specs: '', featured: false, published: false,
 };
+
+// Columns added after the first version. They are only sent to the database
+// when they hold something, so the site keeps working before the update.
+const LATER_COLUMNS = ['custom_html', 'specs', 'featured'];
+const isEmpty = (value) => !value || (Array.isArray(value) && value.length === 0);
 
 // Database row -> text for the edit form.
 export const toFormValues = (product) => ({
   ...product,
   custom_html: product.custom_html ?? '',
+  specs: (product.specs ?? []).join('\n'),
+  featured: product.featured ?? false,
   pros: product.pros.join('\n'),
   cons: product.cons.join('\n'),
   image_urls: product.image_urls.join('\n'),
@@ -99,6 +106,8 @@ export function parseProductForm(body, existing) {
     amazon_url: clean(body.amazon_url),
     pinterest_board: oneLine(body.pinterest_board),
     custom_html: clean(body.custom_html),
+    specs: clean(body.specs),
+    featured: body.featured === 'on',
     published: body.published === 'on',
   };
 
@@ -111,9 +120,12 @@ export function parseProductForm(body, existing) {
     pros: bulletList(values.pros),
     cons: bulletList(values.cons),
     image_urls: lines(values.image_urls),
+    // "Material: Oak" lines; spaces around the colon are tidied.
+    specs: bulletList(values.specs).map((line) => line.replace(/\s*:\s*/, ': ')),
   };
-  // Only send your own page to the database when there is one to save or remove.
-  if (!product.custom_html && !existing?.custom_html) delete product.custom_html;
+  for (const column of LATER_COLUMNS) {
+    if (isEmpty(product[column]) && isEmpty(existing?.[column])) delete product[column];
+  }
 
   const errors = []; // every problem, listed at the top of the form
   const fieldErrors = {}; // the first problem for each box, shown under it
@@ -132,7 +144,7 @@ export function parseProductForm(body, existing) {
   checkText('short_description', 'Short description', 300);
   // With your own page, the full description is not shown, so it may stay empty.
   if (product.full_description || !values.custom_html) {
-    checkText('full_description', 'Full description', 20000);
+    checkText('full_description', 'My review', 20000);
   }
   checkText('category', 'Category', 60);
 
@@ -145,6 +157,12 @@ export function parseProductForm(body, existing) {
   }
   if (product.category && !product.category_slug) {
     fail('category', 'Category needs at least one English letter or number.');
+  }
+
+  const specs = product.specs ?? [];
+  if (specs.length > 20) fail('specs', 'Key details: use at most 20 lines.');
+  if (specs.some((line) => !/^[^:]{1,60}: .{1,200}$/.test(line))) {
+    fail('specs', 'Key details: write each line as "Name: value", for example "Material: Solid oak".');
   }
 
   for (const [field, label] of [['pros', 'Pros'], ['cons', 'Cons']]) {
@@ -171,7 +189,8 @@ export function parseProductForm(body, existing) {
   const publicText = [
     ['title', 'Title', product.title],
     ['short_description', 'Short description', product.short_description],
-    ['full_description', 'Full description', product.full_description],
+    ['full_description', 'My review', product.full_description],
+    ['specs', 'Key details', specs.join('\n')],
     ['pros', 'Pros', product.pros.join('\n')],
     ['cons', 'Cons', product.cons.join('\n')],
     ['category', 'Category', product.category],

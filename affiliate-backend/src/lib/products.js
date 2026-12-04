@@ -40,6 +40,16 @@ export async function listPublished({ page = 1, categorySlug } = {}) {
   return { products: rows.slice(0, PAGE_SIZE), hasNext: rows.length > PAGE_SIZE };
 }
 
+// Products you ticked as "Featured", newest first.
+export async function listFeatured(limit = 4) {
+  const { data, error } = await newestFirst(
+    products().select(CARD_COLUMNS).eq('published', true).eq('featured', true)
+  ).limit(limit);
+  // 42703: the database update that adds "featured" has not been run yet.
+  if (error?.code === '42703') return [];
+  return unwrap({ data, error });
+}
+
 export async function listCategories() {
   const rows = await fetchAll(() =>
     newestFirst(products().select('category, category_slug').eq('published', true))

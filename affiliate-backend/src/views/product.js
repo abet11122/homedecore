@@ -4,7 +4,7 @@
 import { config } from '../config.js';
 import { html } from '../lib/html.js';
 import { DISCLOSURE, layout } from './layout.js';
-import { card } from './listing.js';
+import { productGrid } from './listing.js';
 
 // Search results show about 160 characters. Cut at a word, not mid-word.
 function metaDescription(text) {
@@ -29,16 +29,41 @@ const checkList = (heading, className, items) =>
     <ul>${items.map((item) => html`<li>${item}</li>`)}</ul>
   </section>`;
 
-// The SEO details of a product page, built from what you saved.
+// "Material: Oak" -> ["Material", "Oak"].
+export const splitSpec = (line) => {
+  const at = line.indexOf(':');
+  return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
+};
+
+// Product data for Google ("structured data"). There is no price in it on
+// purpose: prices are never shown on this site.
+const productJsonLd = (product) => ({
+  '@context': 'https://schema.org',
+  '@type': 'Product',
+  name: product.title,
+  description: product.short_description,
+  image: product.image_urls,
+  category: product.category,
+  url: `${config.siteUrl}/product/${product.slug}`,
+  ...((product.specs ?? []).length > 0 && {
+    additionalProperty: product.specs.map((line) => {
+      const [name, value] = splitSpec(line);
+      return { '@type': 'PropertyValue', name, value };
+    }),
+  }),
+});
+
+// The SEO details of a product page, built from what you saved: the product
+// name and category make each title and description unique.
 export const productSeo = (product, preview = false) => ({
-  title: `${product.title} | ${config.siteName}`,
-  description: metaDescription(product.short_description),
+  title: `${product.title} (${product.category}) | ${config.siteName}`,
+  description: metaDescription(`${product.title}, ${product.category}: ${product.short_description}`),
   path: `/product/${product.slug}`,
   image: product.image_urls[0],
   imageAlt: product.title,
-  type: 'article',
-  publishedAt: product.created_at,
+  type: 'product',
   noindex: preview,
+  jsonLd: productJsonLd(product),
 });
 
 // A plain link to Pinterest's save screen: no tracking script on your page.
@@ -61,6 +86,7 @@ export function productPage({ product, categories, related = [], preview = false
     <article class="${preview ? 'product is-preview' : 'product'}">
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/">Home</a> <span aria-hidden="true">/</span>
+        <a href="/products">Products</a> <span aria-hidden="true">/</span>
         <a href="/category/${product.category_slug}">${product.category}</a>
       </nav>
 
@@ -86,7 +112,10 @@ export function productPage({ product, categories, related = [], preview = false
         <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
       </div>
 
-      <div class="description">${paragraphs(product.full_description)}</div>
+      <section class="review">
+        <h2>My review</h2>
+        ${paragraphs(product.full_description)}
+      </section>
 
       ${adSlot('middle')}
 
@@ -95,18 +124,33 @@ export function productPage({ product, categories, related = [], preview = false
         ${checkList('Cons', 'cons', product.cons)}
       </div>`}
 
+      ${(product.specs ?? []).length > 0 && html`<section class="specs">
+        <h2>Key details</h2>
+        <dl>
+          ${product.specs.map((line) => {
+            const [name, value] = splitSpec(line);
+            return html`<div><dt>${name}</dt><dd>${value}</dd></div>`;
+          })}
+        </dl>
+      </section>`}
+
+      <div class="buy-box buy-box-end">
+        <p class="disclosure">${DISCLOSURE}</p>
+        <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
+      </div>
+
       ${adSlot('bottom')}
     </article>
 
     ${related.length > 0 && html`<section class="related">
       <h2>More in ${product.category}</h2>
-      <ul class="grid">${related.map((item) => card(item, 4, 'h3'))}</ul>
+      ${productGrid(related, 'h3')}
     </section>`}`;
 
   return layout({
     ...productSeo(product, preview),
     categories,
-    activeCategory: product.category_slug,
+    active: product.category_slug,
     body,
   });
 }

@@ -30,5 +30,13 @@ export function html(strings, ...values) {
   return new SafeHtml(output);
 }
 
+// Text that is already safe (for example JSON made safe by jsonForScript).
+export const raw = (value) => new SafeHtml(String(value));
+
+// JSON for a <script type="application/ld+json"> tag. "<" is escaped so the
+// data can never close the script tag early.
+export const jsonForScript = (data) =>
+  raw(JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029'));
+
 // Finishes a page: adds the doctype and returns plain text ready to send.
 export const toPage = (content) => `<!doctype html>${content}`;

@@ -1,11 +1,19 @@
 // The frame around every public page: <head> with the SEO tags, the header
-// with category links, and the footer. To use your own design, edit the HTML
-// here and the styles in public/css/site.css.
+// with the Products and category links, and the footer. To use your own
+// design, edit the HTML here and the styles in public/css/site.css.
 
 import { config } from '../config.js';
-import { html, toPage } from '../lib/html.js';
+import { html, jsonForScript, toPage } from '../lib/html.js';
 
-export const DISCLOSURE = 'As an Amazon Associate I earn from qualifying purchases. #ad';
+export const DISCLOSURE = 'As an Amazon Associate, I earn from qualifying purchases.';
+
+// The site's information pages, linked from every footer.
+export const INFO_PAGES = [
+  ['/about', 'About'],
+  ['/contact', 'Contact'],
+  ['/disclosure', 'Affiliate disclosure'],
+  ['/privacy-policy', 'Privacy policy'],
+];
 
 // Title, description and social-sharing tags for one page.
 export function seoTags({
@@ -17,6 +25,7 @@ export function seoTags({
   type = 'website',
   publishedAt,
   noindex = false,
+  jsonLd,
 }) {
   const url = config.siteUrl + path;
 
@@ -37,10 +46,14 @@ export function seoTags({
   ${publishedAt && html`<meta property="article:published_time" content="${publishedAt}">`}
   <meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">
   <meta name="twitter:title" content="${title}">
-  <meta name="twitter:description" content="${description}">`;
+  <meta name="twitter:description" content="${description}">
+  ${jsonLd && html`<script type="application/ld+json">${jsonForScript(jsonLd)}</script>`}`;
 }
 
-export function layout({ categories = [], activeCategory, body, ...seo }) {
+// active: "products", a category slug, or a path such as "/about".
+export function layout({ categories = [], active, body, ...seo }) {
+  const current = (key) => (key === active ? html` aria-current="page"` : '');
+
   return toPage(html`
 <html lang="en">
 <head>
@@ -66,17 +79,15 @@ export function layout({ categories = [], activeCategory, body, ...seo }) {
             <span class="tagline">${config.siteTagline}</span>
           </span>
         </a>
-        <a class="journal-link" href="${config.mainSiteUrl}/">Read the journal</a>
       </div>
-      ${categories.length > 0 && html`<nav aria-label="Categories">
+      <nav aria-label="Shop">
         <ul>
+          <li><a class="nav-all" href="/products"${current('products')}>All products</a></li>
           ${categories.map(
-            (category) => html`<li><a href="/category/${category.slug}"${
-              category.slug === activeCategory ? html` aria-current="page"` : ''
-            }>${category.name}</a></li>`
+            (category) => html`<li><a href="/category/${category.slug}"${current(category.slug)}>${category.name}</a></li>`
           )}
         </ul>
-      </nav>`}
+      </nav>
     </div>
   </header>
 
@@ -86,12 +97,7 @@ export function layout({ categories = [], activeCategory, body, ...seo }) {
     <div class="wrap">
       <nav aria-label="About this site">
         <ul>
-          ${[
-            ['about', 'About'],
-            ['privacy-policy', 'Privacy policy'],
-            ['disclosure', 'Affiliate disclosure'],
-            ['contact', 'Contact'],
-          ].map(([page, label]) => html`<li><a href="${config.mainSiteUrl}/${page}/">${label}</a></li>`)}
+          ${INFO_PAGES.map(([path, label]) => html`<li><a href="${path}"${current(path)}>${label}</a></li>`)}
         </ul>
       </nav>
       <p>${DISCLOSURE}</p>

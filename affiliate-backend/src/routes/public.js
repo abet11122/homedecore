@@ -1,4 +1,5 @@
-// The pages visitors see: homepage, categories, products, sitemap and robots.
+// The pages visitors see: homepage, all products, categories, product pages,
+// the information pages, sitemap and robots.
 
 import { Router } from 'express';
 import { config } from '../config.js';
@@ -6,12 +7,16 @@ import { escapeHtml } from '../lib/html.js';
 import {
   findPublishedBySlug,
   listCategories,
+  listFeatured,
   listPublished,
   listSitemapEntries,
 } from '../lib/products.js';
 import { SLUG_PATTERN } from '../lib/slug.js';
 import { CUSTOM_PAGE_SANDBOX, customProductPage } from '../views/custom-product.js';
+import { homePage } from '../views/home.js';
+import { INFO_PAGES } from '../views/layout.js';
 import { listingPage } from '../views/listing.js';
+import { aboutPage, contactPage, disclosurePage, privacyPage } from '../views/pages.js';
 import { productPage } from '../views/product.js';
 
 export const publicRouter = Router();
@@ -25,7 +30,23 @@ function pageNumber(req) {
   return Number.isInteger(page) && page >= 1 && page <= 10000 ? page : 1;
 }
 
-publicRouter.get('/', async (req, res, next) => {
+publicRouter.get('/', async (req, res) => {
+  // Old homepage pages (/?page=2) now live on /products.
+  if (req.query.page) return res.redirect(301, `/products?page=${pageNumber(req)}`);
+
+  const [featured, { products: newest }, categories] = await Promise.all([
+    listFeatured(4),
+    listPublished(),
+    listCategories(),
+  ]);
+  const featuredSlugs = new Set(featured.map((product) => product.slug));
+  const latest = newest.filter((product) => !featuredSlugs.has(product.slug)).slice(0, 8);
+
+  cacheBriefly(res);
+  res.send(homePage({ featured, latest, categories }));
+});
+
+publicRouter.get('/products', async (req, res, next) => {
   const page = pageNumber(req);
   const [{ products, hasNext }, categories] = await Promise.all([
     listPublished({ page }),
@@ -36,18 +57,32 @@ publicRouter.get('/', async (req, res, next) => {
   cacheBriefly(res);
   res.send(
     listingPage({
-      title: config.siteName,
-      description: config.siteDescription,
-      heading: 'Latest picks',
-      intro: config.siteDescription,
-      path: '/',
+      title: `All products | ${config.siteName}`,
+      description: `Every home decor product on ${config.siteName}, with notes, pros and cons. Filter by category.`,
+      heading: 'All products',
+      intro: 'Choose a category to narrow the list.',
+      path: '/products',
       products,
       page,
       hasNext,
       categories,
+      active: 'products',
     })
   );
 });
+
+// About, Contact, Affiliate disclosure and Privacy policy.
+for (const [path, page] of [
+  ['/about', aboutPage],
+  ['/contact', contactPage],
+  ['/disclosure', disclosurePage],
+  ['/privacy-policy', privacyPage],
+]) {
+  publicRouter.get(path, async (req, res) => {
+    cacheBriefly(res);
+    res.send(page({ categories: await listCategories() }));
+  });
+}
 
 publicRouter.get('/category/:slug', async (req, res, next) => {
   const page = pageNumber(req);
@@ -62,14 +97,14 @@ publicRouter.get('/category/:slug', async (req, res, next) => {
   res.send(
     listingPage({
       title: `${category.name} | ${config.siteName}`,
-      description: `Browse our ${category.name} picks, each with honest pros and cons.`,
+      description: `Browse ${category.name} products on ${config.siteName}, each with notes, pros and cons.`,
       heading: category.name,
       path: `/category/${category.slug}`,
       products,
       page,
       hasNext,
       categories,
-      activeCategory: category.slug,
+      active: category.slug,
     })
   );
 });
@@ -98,6 +133,8 @@ publicRouter.get('/sitemap.xml', async (req, res) => {
   const entries = await listSitemapEntries();
   const paths = [
     '/',
+    '/products',
+    ...INFO_PAGES.map(([path]) => path),
     ...new Set(entries.map((entry) => `/category/${entry.category_slug}`)),
     ...entries.map((entry) => `/product/${entry.slug}`),
   ];

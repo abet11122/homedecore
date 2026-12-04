@@ -1,4 +1,4 @@
-// The product grid, used by both the homepage and the category pages.
+// Product cards and the product grid pages: Products and the category pages.
 
 import { html } from '../lib/html.js';
 import { layout } from './layout.js';
@@ -15,6 +15,21 @@ export const card = (product, index, heading = 'h2') => html`
     </a>
   </li>`;
 
+export const productGrid = (products, heading = 'h2') =>
+  html`<ul class="grid">${products.map((product, index) => card(product, index, heading))}</ul>`;
+
+// "All" plus one link per category; the current one is marked.
+export const categoryFilter = (categories, active) =>
+  categories.length > 0 &&
+  html`<nav class="filter" aria-label="Filter by category">
+    <a href="/products"${active === 'products' ? html` aria-current="page"` : ''}>All</a>
+    ${categories.map(
+      (category) => html`<a href="/category/${category.slug}"${
+        category.slug === active ? html` aria-current="page"` : ''
+      }>${category.name}</a>`
+    )}
+  </nav>`;
+
 export function listingPage({
   title,
   description,
@@ -25,7 +40,7 @@ export function listingPage({
   page,
   hasNext,
   categories,
-  activeCategory,
+  active,
 }) {
   const pageLink = (number) => (number === 1 ? path : `${path}?page=${number}`);
 
@@ -35,8 +50,10 @@ export function listingPage({
       ${intro && html`<p>${intro}</p>`}
     </div>
 
+    ${categoryFilter(categories, active)}
+
     ${products.length > 0
-      ? html`<ul class="grid">${products.map((product, index) => card(product, index))}</ul>`
+      ? productGrid(products)
       : html`<p class="empty">No products yet. Please check back soon.</p>`}
 
     ${(page > 1 || hasNext) && html`<nav class="pager" aria-label="Pages">
@@ -50,7 +67,7 @@ export function listingPage({
     path: pageLink(page),
     image: products[0]?.image_urls[0],
     categories,
-    activeCategory,
+    active,
     body,
   });
 }

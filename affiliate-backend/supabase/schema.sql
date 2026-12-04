@@ -24,6 +24,12 @@ create table if not exists public.products (
 -- Your own HTML page for a product (empty = use the normal product page).
 alter table public.products add column if not exists custom_html text not null default '';
 
+-- "Key details" lines such as "Material: Solid oak".
+alter table public.products add column if not exists specs text[] not null default '{}';
+
+-- Ticked products appear in "Featured picks" on the homepage.
+alter table public.products add column if not exists featured boolean not null default false;
+
 -- Indexes keep the homepage and category pages fast.
 create index if not exists products_latest_idx
   on public.products (created_at desc) where published;

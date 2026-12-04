@@ -233,6 +233,7 @@ label { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; font
 .field .hint { margin-bottom: 8px; }
 .two-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 20px; }
 .two-columns .field { display: flex; flex-direction: column; }
+.field-gap { height: 20px; }
 
 input[type="text"], input[type="url"], input[type="password"], textarea {
   display: block;

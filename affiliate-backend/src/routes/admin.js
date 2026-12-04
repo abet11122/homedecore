@@ -139,11 +139,10 @@ async function saveProduct(req, res) {
       return showFormAgain({ errors: [message], fieldErrors: { slug: message } });
     }
     // PGRST204 = the database has no column for it yet.
-    if (error.code === 'PGRST204' && product.custom_html !== undefined) {
+    if (error.code === 'PGRST204') {
       const message =
-        'Your database needs one update before you can use your own page. In the Supabase SQL Editor, run: ' +
-        "alter table public.products add column if not exists custom_html text not null default '';";
-      return showFormAgain({ errors: [message], fieldErrors: { custom_html: message } });
+        'Your database needs an update before it can save this. In the Supabase SQL Editor, run the file supabase/update-2026-12.sql (it deletes nothing), then save again.';
+      return showFormAgain({ errors: [message] });
     }
     throw error;
   }

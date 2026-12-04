@@ -109,27 +109,33 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
           </section>
 
           <section class="panel section">
-            <h2>Description</h2>
+            <h2>Description and review</h2>
             ${textarea('short_description', 'Short description', {
               required: true,
               maxlength: 300,
               rows: 3,
               hint: 'Shown on product cards, and used as the Google and Pinterest description.',
             })}
-            ${textarea('full_description', 'Full description', {
+            ${textarea('full_description', 'My review', {
               optional: false,
               maxlength: 20000,
               rows: 10,
-              hint: 'Plain text. Leave an empty line between paragraphs. Do not mention prices. Not needed if you add your own page below.',
+              hint: 'Your own notes on this product, shown under "My review". Write something unique for every product. Leave an empty line between paragraphs. Do not mention prices.',
             })}
           </section>
 
           <section class="panel section">
-            <h2>Pros and cons</h2>
+            <h2>Pros, cons and key details</h2>
             <div class="two-columns">
               ${textarea('pros', 'Pros', { rows: 6, hint: 'One per line.' })}
               ${textarea('cons', 'Cons', { rows: 6, hint: 'One per line.' })}
             </div>
+            <div class="field-gap"></div>
+            ${textarea('specs', 'Key details', {
+              rows: 5,
+              placeholder: 'Material: Solid oak\nSize: 90 x 35 x 45 cm\nAssembly: Required',
+              hint: 'One per line, as "Name: value". Shown as a table on the product page. No prices.',
+            })}
           </section>
 
           <section class="panel section">
@@ -187,6 +193,13 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
               <span>
                 Published
                 <span class="hint">Visitors can see this product.</span>
+              </span>
+            </label>
+            <label class="checkbox">
+              <input type="checkbox" name="featured" form="product-form" ${values.featured && html`checked`}>
+              <span>
+                Featured
+                <span class="hint">Show it in "Featured picks" on the homepage.</span>
               </span>
             </label>
             <button type="submit" form="product-form" class="primary" data-busy-label="Saving...">Save product</button>

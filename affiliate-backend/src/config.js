@@ -41,6 +41,6 @@ export const config = {
     'SITE_DESCRIPTION',
     'Hand-picked home decor with honest pros and cons, so you can choose with confidence.'
   ),
-  // Your main website: the shop links to its journal and policy pages.
-  mainSiteUrl: optional('MAIN_SITE_URL', 'https://www.cozynestideas.online').replace(/\/+$/, ''),
+  // Shown on the Contact page.
+  contactEmail: optional('CONTACT_EMAIL', 'mmubasharshahzad40@gmail.com'),
 };

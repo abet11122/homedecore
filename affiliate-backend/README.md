@@ -37,6 +37,8 @@ affiliate-backend/
     └── views/              the HTML
         ├── layout.js       header, footer, SEO tags
         ├── listing.js      product grid (home and category)
+        ├── home.js         homepage
+        ├── pages.js        About, Contact, Disclosure, Privacy
         ├── product.js      single product page
         ├── custom-product.js  product page made from your own HTML
         ├── error.js        "not found" and "something went wrong"
@@ -209,6 +211,16 @@ In the product form, **Your own page** lets you choose an HTML file (or paste it
 - Prices in the visible text are refused.
 - Scripts in your page run sealed off ("sandboxed") so they can never reach the admin panel. Some scripts, including AdSense and analytics, may not work on these pages.
 - To go back to the normal page, delete all the code and save.
+
+## Affiliate site pages
+
+- **Home** (`/`): introduction, featured picks (tick **Featured** on a product), categories and latest products.
+- **All products** (`/products`) with a category filter, and **category pages** (`/category/<name>`).
+- **Product pages** (`/product/<slug>`): photos, **My review** (the review box), pros and cons, **Key details**, two "Check price on Amazon" buttons with the disclosure, related products, and product data for Google without any price.
+- **About, Contact, Affiliate disclosure, Privacy policy**. Update the privacy policy before adding AdSense or analytics.
+- `public/ads.txt` is a copy of the main website's file, so it keeps working when your domain points here.
+
+Databases created before December 2026 need `supabase/update-2026-12.sql` run once in the SQL Editor.
 
 ## Photos, Pinterest and related products
 
