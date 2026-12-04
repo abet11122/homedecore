@@ -81,7 +81,7 @@ export function layout({ categories = [], active, body, ...seo }) {
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap">
   <link rel="stylesheet" href="/css/site.css?v=${config.assetVersion}">
-  <!-- When AdSense approves your site, paste its <script> tag here. -->
+  ${config.showAds && html`<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${config.adsenseAccount}" crossorigin="anonymous"></script>`}
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>

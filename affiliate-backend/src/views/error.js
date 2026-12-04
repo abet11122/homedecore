@@ -13,7 +13,7 @@ function messagePage(heading, message) {
     body: html`<div class="page-heading">
       <h1>${heading}</h1>
       <p>${message}</p>
-      <p><a href="/">Go to the homepage</a></p>
+      <p><a href="/products">Browse all products</a> or <a href="/">go to the homepage</a>.</p>
     </div>`,
   });
 }

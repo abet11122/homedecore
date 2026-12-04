@@ -1,12 +1,13 @@
 // About, Contact, Affiliate disclosure and Privacy policy.
-// The wording describes how this site works today. If you add advertising
-// (AdSense), analytics or a newsletter, update the privacy policy first.
+// The wording describes how this site works today, including AdSense when it
+// is switched on. If you add analytics or a newsletter, update the privacy
+// policy first.
 
 import { config } from '../config.js';
 import { html } from '../lib/html.js';
 import { DISCLOSURE, layout } from './layout.js';
 
-const UPDATED = '4 December 2026';
+const UPDATED = '5 December 2026';
 
 const infoPage = ({ path, title, description, lede, updated, categories, body }) =>
   layout({
@@ -33,6 +34,9 @@ export const aboutPage = ({ categories }) =>
     lede: `${config.siteName} collects home decor products with short, plain notes on what each one is good for.`,
     categories,
     body: html`
+      ${config.ownerName && html`<h2>Who runs this site</h2>
+      <p>${config.siteName} is written and run by ${config.ownerName}. Every product here is chosen, and every review written, by me, not by a brand or an agency.</p>`}
+
       <h2>What you will find here</h2>
       <p>Every product page has my notes on the product, its main pros and cons, the key details and a link to the product on Amazon.</p>
       <p>A product being listed here does not mean I have tested it myself. Where my notes are based on my own use, the review says so.</p>
@@ -91,14 +95,21 @@ export const privacyPage = ({ categories }) =>
     updated: UPDATED,
     categories,
     body: html`
-      <p>This page explains what happens to information about you when you visit ${config.siteName}. There are no accounts, newsletter or forms for visitors on this site.</p>
+      <p>This page explains what happens to information about you when you visit ${config.siteName} (${config.siteUrl.replace(/^https?:\/\//, '')}). There are no accounts, newsletter or forms for visitors on this site.</p>
 
       <h2>Information involved in a visit</h2>
       <p>The site is hosted by Vercel. To deliver a page, the hosting provider receives ordinary technical information such as your IP address, the page requested, the time, the referring page and basic browser details. These records are used to deliver the site, keep it available and investigate abuse.</p>
       <p>Product photos are stored with Supabase, and the fonts are loaded from Google Fonts. Your browser requests those files directly from them, so they also receive your IP address and browser details.</p>
 
-      <h2>Cookies</h2>
-      <p>This site does not set cookies for visitors and does not use analytics or advertising trackers. A cookie is only set for the site owner when they log in to the private admin area.</p>
+      ${config.showAds
+        ? html`<h2>Advertising and cookies</h2>
+      <p>This site shows advertising from Google AdSense. Google and its partners use cookies and similar technologies to show ads, to limit how often you see the same ad and to measure how ads perform.</p>
+      <p>Third-party vendors, including Google, use cookies to serve ads based on your previous visits to this website or other websites. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visits to this site and other sites on the Internet.</p>
+      <p>You can turn off personalised advertising in <a href="https://adssettings.google.com" rel="noopener">Google's Ads Settings</a>, and opt out of many other vendors' personalised ads at <a href="https://www.aboutads.info/choices" rel="noopener">aboutads.info</a> or, in Europe, <a href="https://www.youronlinechoices.eu" rel="noopener">youronlinechoices.eu</a>. Read <a href="https://policies.google.com/technologies/partner-sites" rel="noopener">how Google uses information from sites that use its services</a>.</p>
+      <p>If you are in the European Economic Area, the UK or Switzerland, you are asked for your consent before personalised ads or advertising cookies are used, and you can change your choice at any time.</p>
+      <p>Apart from advertising, this site sets no cookies for visitors and uses no analytics. A cookie is only set for the site owner when they log in to the private admin area.</p>`
+        : html`<h2>Cookies</h2>
+      <p>This site does not set cookies for visitors and does not use analytics or advertising trackers. A cookie is only set for the site owner when they log in to the private admin area.</p>`}
 
       <h2>Links to Amazon and Pinterest</h2>
       <p>When you follow a "Check price on Amazon" link, Amazon can record that you came from this site so that a commission can be paid. The "Save to Pinterest" button is a plain link and loads nothing from Pinterest until you click it. Once you are on Amazon or Pinterest, their own privacy policies apply.</p>
@@ -106,6 +117,12 @@ export const privacyPage = ({ categories }) =>
       <h2>Your rights</h2>
       <p>If you are in the UK or the European Economic Area, you have the right to ask for a copy of personal data held about you, to have it corrected or erased, and to object to how it is used. You can also complain to your national data protection authority. If you live in California, you have similar rights under the CCPA. This site does not sell personal information.</p>
       <p>Requests about data held by Vercel, Supabase, Google, Amazon or Pinterest need to be made to those companies, because this site cannot access their records.</p>
+
+      <h2>Children</h2>
+      <p>This site is meant for adults and does not knowingly collect information from children under 13.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>If the way this site handles information changes, this page is updated and the date at the top changes.</p>
 
       <h2>Contact</h2>
       <p>Send any privacy question or request through the ${contactLink}.</p>`,

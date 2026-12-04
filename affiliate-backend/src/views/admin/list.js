@@ -23,8 +23,15 @@ export const statusBadge = (published) =>
   html`<span class="badge ${published ? 'live' : 'draft'}">${published ? 'Published' : 'Draft'}</span>`;
 
 // Things that would make a product page better. Empty when nothing is missing.
+// Google (and AdSense reviewers) look for real, original writing on each page.
+export const MIN_REVIEW_WORDS = 150;
+const wordCount = (text) => (text ?? '').split(/\s+/).filter(Boolean).length;
+
 export function productIssues(product) {
   const issues = [];
+  if (!product.custom_html && wordCount(product.full_description) < MIN_REVIEW_WORDS) {
+    issues.push(`Write a longer review (${MIN_REVIEW_WORDS}+ words)`);
+  }
   if (product.image_urls.length < 2) issues.push('Add more photos');
   if ((product.specs ?? []).length === 0) issues.push('Add key details');
   if (product.pros.length === 0 && product.cons.length === 0) issues.push('Add pros and cons');

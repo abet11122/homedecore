@@ -82,7 +82,7 @@ export function listAll() {
   return fetchAll(() =>
     newestFirst(
       products().select(
-        'id, title, slug, category, category_slug, pinterest_board, image_urls, pros, cons, specs, featured, created_at, published'
+        'id, title, slug, category, category_slug, pinterest_board, image_urls, pros, cons, specs, featured, created_at, published, full_description, custom_html'
       )
     )
   );

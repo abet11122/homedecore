@@ -48,6 +48,11 @@ export const config = {
   // and AdSense still recognise you. Neither one tracks visitors.
   googleSiteVerification: optional('GOOGLE_SITE_VERIFICATION', 'TnMLs9NaIrs9_XiBl7Y_KbP7N8XfH5FxyUWXRRBnq4A'),
   adsenseAccount: optional('ADSENSE_ACCOUNT', 'ca-pub-8497285724891966'),
+  // AdSense code on every public page: needed for Google to review the site,
+  // and it shows ads once approved. Set ADSENSE_ADS=off to remove it.
+  showAds: optional('ADSENSE_ADS', 'on').toLowerCase() !== 'off',
+  // Your name as the person behind the site, shown on the About page.
+  ownerName: optional('OWNER_NAME', ''),
   // Shown on the Contact page.
   contactEmail: optional('CONTACT_EMAIL', 'mmubasharshahzad40@gmail.com'),
 };
