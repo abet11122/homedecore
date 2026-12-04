@@ -7,40 +7,63 @@ import { layout } from './layout.js';
 import { productGrid } from './listing.js';
 
 export function homePage({ featured, latest, categories }) {
+  const spotlight = featured[0] ?? latest[0];
+
   const body = html`
-    <section class="hero">
-      <h1>${config.siteTagline}</h1>
-      <p>${config.siteDescription}</p>
-      <a class="hero-button" href="/products">Browse all products</a>
+    <section class="${spotlight ? 'hero has-spotlight' : 'hero'}">
+      <div class="hero-copy">
+        <h1>${config.siteTagline}</h1>
+        <p>${config.siteDescription}</p>
+        <div class="hero-actions">
+          <a class="hero-button" href="/products">Browse all products</a>
+          ${categories[0] && html`<a class="hero-link" href="/category/${categories[0].slug}">${categories[0].name} <span aria-hidden="true">&rarr;</span></a>`}
+        </div>
+        <ul class="hero-points">
+          <li>Pros and cons for every pick</li>
+          <li>Key details at a glance</li>
+          <li>Check today&rsquo;s price on Amazon</li>
+        </ul>
+      </div>
+      ${spotlight && html`<a class="spotlight" href="/product/${spotlight.slug}">
+        <img src="${spotlight.image_urls[0]}" alt="" width="560" height="700" fetchpriority="high" decoding="async">
+        <span class="spotlight-label">
+          <span class="spotlight-category">${spotlight.category}</span>
+          <span class="spotlight-title">${spotlight.title}</span>
+        </span>
+      </a>`}
     </section>
 
     ${featured.length > 0 && html`<section class="home-section">
-      <h2>Featured picks</h2>
+      <div class="section-head">
+        <h2>Featured picks</h2>
+      </div>
       ${productGrid(featured, 'h3')}
     </section>`}
 
-    ${categories.length > 0 && html`<section class="home-section">
-      <h2>Shop by category</h2>
+    ${categories.length > 0 && html`<section class="home-section category-band">
+      <div class="section-head">
+        <h2>Shop by category</h2>
+      </div>
       <ul class="category-list">
-        ${categories.map((category) => html`<li><a href="/category/${category.slug}">${category.name}</a></li>`)}
+        ${categories.map((category) => html`<li><a href="/category/${category.slug}">${category.name} <span aria-hidden="true">&rarr;</span></a></li>`)}
       </ul>
     </section>`}
 
     <section class="home-section">
       <div class="section-head">
         <h2>Latest products</h2>
-        ${latest.length > 0 && html`<a href="/products">See all products</a>`}
+        ${latest.length > 0 && html`<a href="/products">See all products <span aria-hidden="true">&rarr;</span></a>`}
       </div>
       ${latest.length > 0
         ? productGrid(latest, 'h3')
-        : html`<p class="empty">No products yet. Please check back soon.</p>`}
+        : html`<p class="empty">${featured.length > 0 ? 'More products are on the way.' : 'No products yet. Please check back soon.'}</p>`}
     </section>`;
 
   return layout({
     title: `${config.siteName}: ${config.siteTagline}`,
     description: config.siteDescription,
     path: '/',
-    image: (featured[0] ?? latest[0])?.image_urls[0],
+    image: spotlight?.image_urls[0],
     categories,
     active: 'home',
     jsonLd: [

@@ -98,28 +98,38 @@ export function productPage({ product, categories, related = [], preview = false
         <a href="/category/${product.category_slug}">${product.category}</a>
       </nav>
 
-      <h1>${product.title}</h1>
-      <p class="lead">${product.short_description}</p>
+      <div class="product-top">
+        <div class="gallery">
+          <img class="gallery-main" src="${mainImage}" alt="${product.title}" fetchpriority="high" decoding="async">
+          ${moreImages.length > 0 && html`<div class="gallery-more">
+            ${moreImages.map(
+              (url, index) => html`<a href="${url}" target="_blank" rel="noopener">
+                <img src="${url}" alt="${product.title}, photo ${index + 2}" loading="lazy">
+              </a>`
+            )}
+          </div>`}
+        </div>
+
+        <div class="product-summary">
+          <a class="summary-category" href="/category/${product.category_slug}">${product.category}</a>
+          <h1>${product.title}</h1>
+          <p class="lead">${product.short_description}</p>
+
+          ${product.pros.length > 0 && html`<ul class="summary-points">
+            ${product.pros.slice(0, 3).map((item) => html`<li>${item}</li>`)}
+          </ul>`}
+
+          <div class="buy-box">
+            <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
+            <p class="disclosure">${DISCLOSURE}</p>
+          </div>
+          <a class="pin-button" href="${pinterestLink(product)}" target="_blank" rel="noopener">Save to Pinterest</a>
+        </div>
+      </div>
 
       ${adSlot('top')}
 
-      <div class="gallery">
-        <img class="gallery-main" src="${mainImage}" alt="${product.title}" fetchpriority="high" decoding="async">
-        ${moreImages.length > 0 && html`<div class="gallery-more">
-          ${moreImages.map(
-            (url, index) => html`<a href="${url}" target="_blank" rel="noopener">
-              <img src="${url}" alt="${product.title}, photo ${index + 2}" loading="lazy">
-            </a>`
-          )}
-        </div>`}
-        <a class="pin-button" href="${pinterestLink(product)}" target="_blank" rel="noopener">Save to Pinterest</a>
-      </div>
-
-      <div class="buy-box">
-        <p class="disclosure">${DISCLOSURE}</p>
-        <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
-      </div>
-
+      <div class="product-body">
       <section class="review">
         <h2>My review</h2>
         ${paragraphs(product.full_description)}
@@ -143,11 +153,13 @@ export function productPage({ product, categories, related = [], preview = false
       </section>`}
 
       <div class="buy-box buy-box-end">
-        <p class="disclosure">${DISCLOSURE}</p>
+        <p class="buy-box-title">${product.title}</p>
         <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
+        <p class="disclosure">${DISCLOSURE}</p>
       </div>
 
       ${adSlot('bottom')}
+      </div>
     </article>
 
     ${related.length > 0 && html`<section class="related">

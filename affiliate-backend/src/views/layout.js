@@ -86,17 +86,15 @@ export function layout({ categories = [], active, body, ...seo }) {
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <div class="wrap">
-      <div class="masthead">
-        <a class="brand" href="/">
-          <span class="brand-mark" aria-hidden="true">${config.siteName.charAt(0)}</span>
-          <span>
-            <span class="logo">${config.siteName}</span>
-            <span class="tagline">${config.siteTagline}</span>
-          </span>
-        </a>
-      </div>
-      <nav aria-label="Shop">
+    <div class="wrap header-row">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">${config.siteName.charAt(0)}</span>
+        <span>
+          <span class="logo">${config.siteName}</span>
+          <span class="tagline">${config.siteTagline}</span>
+        </span>
+      </a>
+      <nav class="shop-nav" aria-label="Shop">
         <ul>
           <li><a class="nav-all" href="/products"${current('products')}>All products</a></li>
           ${categories.map(
@@ -110,12 +108,26 @@ export function layout({ categories = [], active, body, ...seo }) {
   <main id="main" class="wrap">${body}</main>
 
   <footer class="site-footer">
-    <div class="wrap">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <p class="footer-logo">${config.siteName}</p>
+        <p>${config.siteDescription}</p>
+      </div>
+      ${categories.length > 0 && html`<nav aria-label="Categories">
+        <p class="footer-heading">Shop</p>
+        <ul>
+          <li><a href="/products">All products</a></li>
+          ${categories.map((category) => html`<li><a href="/category/${category.slug}">${category.name}</a></li>`)}
+        </ul>
+      </nav>`}
       <nav aria-label="About this site">
+        <p class="footer-heading">About</p>
         <ul>
           ${INFO_PAGES.map(([path, label]) => html`<li><a href="${path}"${current(path)}>${label}</a></li>`)}
         </ul>
       </nav>
+    </div>
+    <div class="wrap footer-base">
       <p>${DISCLOSURE}</p>
       <p>&copy; ${new Date().getFullYear()} ${config.siteName}</p>
     </div>

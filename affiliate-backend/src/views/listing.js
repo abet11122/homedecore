@@ -6,12 +6,15 @@ import { layout } from './layout.js';
 export const card = (product, index, heading = 'h2') => html`
   <li class="card">
     <a href="/product/${product.slug}">
-      <img src="${product.image_urls[0]}" alt="" width="480" height="600" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async">
-      <div class="card-text">
-        <p class="card-category">${product.category}</p>
+      <span class="card-image">
+        <img src="${product.image_urls[0]}" alt="" width="480" height="600" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async">
+      </span>
+      <span class="card-text">
+        <span class="card-category">${product.category}</span>
         <${heading} class="card-title">${product.title}</${heading}>
-        <p>${product.short_description}</p>
-      </div>
+        <span class="card-summary">${product.short_description}</span>
+        <span class="card-more">See details <span aria-hidden="true">&rarr;</span></span>
+      </span>
     </a>
   </li>`;
 
@@ -30,6 +33,9 @@ export const categoryFilter = (categories, active) =>
     )}
   </nav>`;
 
+const countLabel = (count, hasMore) =>
+  `${count}${hasMore ? '+' : ''} ${count === 1 && !hasMore ? 'product' : 'products'}`;
+
 export function listingPage({
   title,
   description,
@@ -46,10 +52,13 @@ export function listingPage({
   const pageLink = (number) => (number === 1 ? path : `${path}?page=${number}`);
 
   const body = html`
-    <div class="page-heading">
-      <h1>${heading}</h1>
-      ${intro && html`<p>${intro}</p>`}
-    </div>
+    <header class="page-heading">
+      <div>
+        <h1>${heading}</h1>
+        ${intro && html`<p>${intro}</p>`}
+      </div>
+      ${products.length > 0 && html`<p class="result-count">${countLabel(products.length, hasNext)}</p>`}
+    </header>
 
     ${categoryFilter(categories, active)}
 
