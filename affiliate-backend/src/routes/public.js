@@ -92,7 +92,8 @@ publicRouter.get('/category/:slug', async (req, res, next) => {
   const page = pageNumber(req);
   const categories = await listCategories();
   const category = categories.find((item) => item.slug === req.params.slug);
-  if (!category) return next();
+  // Old blog categories (bedroom, kitchen...) with no products yet.
+  if (!category) return res.redirect(301, '/products');
 
   const { products, hasNext } = await listPublished({ page, categorySlug: category.slug });
   if (products.length === 0) return next();
@@ -144,6 +145,23 @@ publicRouter.get('/product/:slug', async (req, res, next) => {
     .slice(0, 3);
   res.send(productPage({ product, categories, related }));
 });
+
+// The old blog is gone. Its links (Pinterest pins, Google results) now lead
+// to the store instead of an error page.
+const OLD_BLOG_PAGES = {
+  '/disclaimer': '/disclosure',
+  '/terms-and-conditions': '/privacy-policy',
+  '/cookies': '/privacy-policy',
+  '/tags': '/products',
+  '/search': '/products',
+  '/saved': '/products',
+  '/rss.xml': '/',
+  '/llms.txt': '/',
+};
+publicRouter.get(Object.keys(OLD_BLOG_PAGES), (req, res) => res.redirect(301, OLD_BLOG_PAGES[req.path]));
+publicRouter.get(['/post/*rest', '/tag/*rest', '/author/*rest', '/tools/*rest'], (req, res) =>
+  res.redirect(301, '/products')
+);
 
 publicRouter.get('/sitemap.xml', async (req, res) => {
   const entries = await listSitemapEntries();
