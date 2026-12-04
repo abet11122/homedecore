@@ -18,29 +18,29 @@ export function homePage({ featured, latest, categories }) {
         <h1>${config.siteTagline}</h1>
         <p>${config.siteDescription}</p>
         <div class="hero-actions">
-          <a class="hero-button" href="/products">Browse all products</a>
-          ${categories[0] && html`<a class="hero-link" href="/category/${categories[0].slug}">Shop ${categories[0].name} <span aria-hidden="true">&rarr;</span></a>`}
+          <a class="hero-button" href="/products">Shop the collection</a>
+          ${categories[0] && html`<a class="hero-link" href="/category/${categories[0].slug}">${categories[0].name}</a>`}
         </div>
-        <ul class="hero-points">
-          <li>Pros and cons for every pick</li>
-          <li>Key details at a glance</li>
-          <li>Today&rsquo;s price on Amazon</li>
-        </ul>
       </div>
       ${spotlight && html`<a class="spotlight" href="/product/${spotlight.slug}">
-        <img src="${spotlight.image_urls[0]}" alt="" width="560" height="700" fetchpriority="high" decoding="async">
+        <img src="${spotlight.image_urls[0]}" alt="" width="720" height="900" fetchpriority="high" decoding="async">
         <span class="spotlight-label">
-          <span class="spotlight-category">${featured.length > 0 ? 'Featured pick' : 'Newest pick'} &middot; ${spotlight.category}</span>
+          <span class="spotlight-category">${spotlight.category}</span>
           <span class="spotlight-title">${spotlight.title}</span>
-          <span class="spotlight-more">See the review <span aria-hidden="true">&rarr;</span></span>
         </span>
       </a>`}
     </section>
 
+    <ul class="promise">
+      <li><strong>Chosen with care</strong><span>Every piece is picked for real homes.</span></li>
+      <li><strong>Honest notes</strong><span>Pros, cons and key details for each one.</span></li>
+      <li><strong>Price on Amazon</strong><span>Always today&rsquo;s price, straight from Amazon.</span></li>
+    </ul>
+
     ${featured.length > 0 && html`<section class="home-section">
       <div class="section-head">
         <h2>Featured picks</h2>
-        <a href="/products">See all products <span aria-hidden="true">&rarr;</span></a>
+        <a href="/products">View all</a>
       </div>
       ${productGrid(featured, 'h3')}
     </section>`}
@@ -54,7 +54,7 @@ export function homePage({ featured, latest, categories }) {
           const photo = photoFor(category);
           return html`<li><a class="${photo ? 'category-tile' : 'category-tile no-photo'}" href="/category/${category.slug}">
             ${photo && html`<img src="${photo}" alt="" width="400" height="300" loading="lazy" decoding="async">`}
-            <span class="category-name">${category.name} <span aria-hidden="true">&rarr;</span></span>
+            <span class="category-name">${category.name}<span class="category-cta">Shop now</span></span>
           </a></li>`;
         })}
       </ul>
@@ -63,7 +63,7 @@ export function homePage({ featured, latest, categories }) {
     <section class="home-section">
       <div class="section-head">
         <h2>Latest products</h2>
-        ${latest.length > 0 && !featured.length && html`<a href="/products">See all products <span aria-hidden="true">&rarr;</span></a>`}
+        ${latest.length > 0 && !featured.length && html`<a href="/products">View all</a>`}
       </div>
       ${latest.length > 0
         ? productGrid(latest, 'h3')

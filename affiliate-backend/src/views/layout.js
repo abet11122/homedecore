@@ -88,11 +88,8 @@ export function layout({ categories = [], active, body, ...seo }) {
   <header class="site-header">
     <div class="wrap header-row">
       <a class="brand" href="/">
-        <span class="brand-mark" aria-hidden="true">${config.siteName.charAt(0)}</span>
-        <span>
-          <span class="logo">${config.siteName}</span>
-          <span class="tagline">${config.siteTagline}</span>
-        </span>
+        <span class="logo">${config.siteName}</span>
+        <span class="tagline">${config.siteTagline}</span>
       </a>
       <nav class="shop-nav" aria-label="Shop">
         <ul>
