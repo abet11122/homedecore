@@ -31,8 +31,8 @@ export function adminLayout({ title, body, loggedIn = true, section, exact = tru
   <meta name="theme-color" content="#1b1e27">
   <title>${title} | Admin</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/css/admin.css">
-  <script src="/js/admin.js" defer></script>
+  <link rel="stylesheet" href="/css/admin.css?v=${config.assetVersion}">
+  <script src="/js/admin.js?v=${config.assetVersion}" defer></script>
 </head>`;
 
   if (!loggedIn) {

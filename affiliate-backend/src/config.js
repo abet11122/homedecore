@@ -41,6 +41,9 @@ export const config = {
     'SITE_DESCRIPTION',
     'Hand-picked home decor with honest pros and cons, so you can choose with confidence.'
   ),
+  // Added to style and script links (?v=...) so browsers fetch the new
+  // files after every update instead of using an old saved copy.
+  assetVersion: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) || Date.now().toString(36),
   // Shown on the Contact page.
   contactEmail: optional('CONTACT_EMAIL', 'mmubasharshahzad40@gmail.com'),
 };
