@@ -45,6 +45,155 @@ for (const picker of document.querySelectorAll('input[type="file"][data-fills]')
   });
 }
 
+// 2b. "Fill from HTML": read a product page and copy its parts into the form.
+//     The HTML is only read, never run (DOMParser does not run scripts).
+const importPanel = document.querySelector('[data-import]');
+
+const textOf = (element) => (element?.textContent ?? '').replace(/\s+/g, ' ').trim();
+const PRICE = /[$£€¥₹]\s?\d|\b\d+(?:[.,]\d{2})\s?(?:USD|EUR|GBP|dollars?)\b|\bprice[sd]?\b/i;
+
+function readProductHtml(code) {
+  const doc = new DOMParser().parseFromString(code, 'text/html');
+  doc.querySelectorAll('script, style, noscript, svg, template, iframe').forEach((element) => element.remove());
+  const meta = (key) =>
+    doc.querySelector(`meta[property="${key}"], meta[name="${key}"]`)?.getAttribute('content')?.trim() ?? '';
+  const chrome = 'header, footer, nav, aside, form';
+  const inChrome = (element) => Boolean(element.closest(chrome));
+
+  // The list (or lines) right after a heading, up to the next heading.
+  const headings = [...doc.querySelectorAll('h1, h2, h3, h4, h5, h6, strong, b, dt, summary, p')].filter(
+    (element) => textOf(element).length > 0 && textOf(element).length < 60
+  );
+  function listsAfter(heading) {
+    const items = [];
+    // A bold word inside a paragraph ("<p><strong>Pros</strong></p>") starts from that paragraph.
+    let node = /^(?:STRONG|B)$/.test(heading.tagName) ? heading.closest('p, li, dt, summary, div') ?? heading : heading;
+    for (let steps = 0; (node = node.nextElementSibling) && steps < 6; steps++) {
+      if (/^H[1-6]$/.test(node.tagName)) break;
+      const found = node.matches('ul, ol') ? [node] : [...node.querySelectorAll('ul, ol')];
+      for (const list of found) items.push([...list.querySelectorAll(':scope > li')].map(textOf).filter(Boolean));
+      if (items.length) break;
+    }
+    return items;
+  }
+  function section(pattern) {
+    for (const heading of headings) {
+      if (!pattern.test(textOf(heading))) continue;
+      const lists = listsAfter(heading);
+      if (lists.length) return lists;
+    }
+    return [];
+  }
+
+  const both = section(/\bpros\b.*\bcons\b/i);
+  const pros = section(/^(?:the )?(?:pros|what (?:we|i) (?:like|love)d?|likes|advantages|good)\b/i)[0] ?? both[0] ?? [];
+  const cons = section(/^(?:the )?(?:cons|what (?:we|i) (?:didn.?t|don.?t) like|dislikes|drawbacks|disadvantages|downsides|bad)\b/i)[0] ?? both[1] ?? [];
+
+  // Key details: two-column table rows, definition lists, or "Name: value" list items.
+  const specs = [];
+  for (const row of doc.querySelectorAll('tr')) {
+    const cells = [...row.querySelectorAll('th, td')].map(textOf);
+    if (cells.length === 2 && cells[0] && cells[1]) specs.push(`${cells[0].replace(/:$/, '')}: ${cells[1]}`);
+  }
+  for (const term of doc.querySelectorAll('dl > dt')) {
+    const value = term.nextElementSibling?.tagName === 'DD' ? textOf(term.nextElementSibling) : '';
+    if (value) specs.push(`${textOf(term).replace(/:$/, '')}: ${value}`);
+  }
+  for (const list of section(/spec|detail|feature|dimension|at a glance/i)) {
+    for (const item of list) if (/^[^:]{1,60}:\s*\S/.test(item)) specs.push(item);
+  }
+  const cleanSpecs = [...new Set(specs)].filter((line) => !PRICE.test(line) && line.length <= 260).slice(0, 20);
+
+  const firstH1 = textOf(doc.querySelector('h1'));
+  const title = (meta('og:title') || firstH1 || textOf(doc.querySelector('title')))
+    .replace(/\s+[|–—-]\s+[^|–—-]+$/, '')
+    .slice(0, 150);
+
+  const used = new Set([...pros, ...cons]);
+  const paragraphs = [...doc.querySelectorAll('p')]
+    .filter((p) => !inChrome(p) && !p.closest('li, td, dd'))
+    .map(textOf)
+    .filter((text) => text.length >= 40 && !used.has(text) && !/as an amazon associate/i.test(text));
+  const shortDescription = (meta('description') || meta('og:description') || paragraphs[0] || '').slice(0, 300);
+  const review = paragraphs.filter((text) => text !== shortDescription).join('\n\n').slice(0, 20000);
+
+  // Photos: full https:// addresses only, no icons or logos.
+  const images = [];
+  const addImage = (address) => {
+    try {
+      const url = new URL(address);
+      if (url.protocol === 'https:' && !/\.svg(?:$|\?)/i.test(url.pathname)) images.push(url.href);
+    } catch {}
+  };
+  addImage(meta('og:image'));
+  for (const image of doc.querySelectorAll('img')) {
+    const small = ['width', 'height'].some((side) => Number(image.getAttribute(side)) > 0 && Number(image.getAttribute(side)) < 120);
+    if (small || inChrome(image)) continue;
+    addImage(image.getAttribute('src') || image.getAttribute('data-src') || (image.getAttribute('srcset') ?? '').split(/\s/)[0]);
+  }
+
+  const amazonLinks = [...doc.querySelectorAll('a[href]')]
+    .map((link) => link.getAttribute('href').trim())
+    .filter((href) => /^https:\/\/(?:[\w-]+\.)*(?:amazon\.[a-z.]+|amzn\.to)\//i.test(href));
+  const amazon = amazonLinks.find((href) => /amzn\.to|[?&]tag=/i.test(href)) ?? amazonLinks[0] ?? '';
+
+  return {
+    title,
+    category: meta('article:section') || meta('product:category'),
+    short_description: shortDescription,
+    full_description: review,
+    pros: pros.join('\n'),
+    cons: cons.join('\n'),
+    specs: cleanSpecs.join('\n'),
+    image_urls: [...new Set(images)].slice(0, 10).join('\n'),
+    amazon_url: amazon,
+  };
+}
+
+if (importPanel) {
+  importPanel.hidden = false;
+  const codeBox = importPanel.querySelector('#import_code');
+  const status = importPanel.querySelector('[data-import-status]');
+  const LABELS = {
+    title: 'Title', category: 'Category', short_description: 'Short description', full_description: 'My review',
+    pros: 'Pros', cons: 'Cons', specs: 'Key details', image_urls: 'Image URLs', amazon_url: 'Amazon link',
+  };
+
+  importPanel.querySelector('#import_file').addEventListener('change', async (event) => {
+    const file = event.target.files[0];
+    if (file) codeBox.value = await file.text();
+  });
+
+  importPanel.querySelector('[data-import-run]').addEventListener('click', () => {
+    const code = codeBox.value.trim();
+    if (!code) {
+      status.textContent = 'Paste the HTML code or choose a file first.';
+      status.classList.add('failed');
+      return;
+    }
+    const found = readProductHtml(code);
+    const filled = [];
+    const missing = [];
+    for (const [name, value] of Object.entries(found)) {
+      const box = document.getElementById(name);
+      if (!box) continue;
+      if (value) {
+        box.value = value;
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        filled.push(LABELS[name]);
+      } else if (!box.value.trim()) {
+        missing.push(LABELS[name]);
+      }
+    }
+    if (typeof showPreviews === 'function') showPreviews();
+    status.classList.toggle('failed', filled.length === 0);
+    status.textContent = filled.length
+      ? `Filled: ${filled.join(', ')}.${missing.length ? ` Not found, please fill in: ${missing.join(', ')}.` : ''} Check everything, then click "Save product".`
+      : 'Nothing could be read from this HTML. Check that it is the product page code.';
+    document.getElementById('title').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
 // 3. Show small pictures of the image addresses typed in the product form.
 const imageBox = document.querySelector('#image_urls');
 const previewList = document.querySelector('[data-previews-for="image_urls"]');

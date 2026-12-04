@@ -91,6 +91,23 @@ export function formPage({ values, errors = [], fieldErrors = {}, existing, cate
 
       <div class="editor">
         <form id="product-form" class="editor-main" method="post" action="${action}">
+          <section class="panel section import-panel" data-import hidden>
+            <h2>Fill from HTML</h2>
+            <p class="hint">Have the product as an HTML page? Paste its code or choose the file, then click "Fill the form". The title, descriptions, photos, pros, cons, key details and Amazon link are copied into the boxes below. Check them, then save.</p>
+            <div class="field">
+              <label for="import_file">Choose an HTML file <span class="optional">Optional</span></label>
+              <input id="import_file" type="file" accept=".html,.htm,text/html">
+            </div>
+            <div class="field">
+              <label for="import_code">Or paste the HTML code</label>
+              <textarea id="import_code" rows="6" class="code" spellcheck="false" placeholder="<!doctype html>"></textarea>
+            </div>
+            <div class="import-actions">
+              <button type="button" class="primary" data-import-run>Fill the form</button>
+              <p class="import-status" data-import-status role="status"></p>
+            </div>
+          </section>
+
           <section class="panel section">
             <h2>Basics</h2>
             ${input('title', 'Title', { required: true, maxlength: 150 })}

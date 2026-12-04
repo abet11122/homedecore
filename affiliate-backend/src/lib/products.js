@@ -4,7 +4,7 @@ import { supabase } from './supabase.js';
 
 export const PAGE_SIZE = 24;
 const CHUNK_SIZE = 1000; // Supabase returns at most 1000 rows per request.
-const CARD_COLUMNS = 'title, slug, short_description, category, image_urls';
+const CARD_COLUMNS = 'title, slug, short_description, category, category_slug, image_urls';
 
 const products = () => supabase.from('products');
 

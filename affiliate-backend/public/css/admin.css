@@ -385,6 +385,13 @@ input[type="file"]::file-selector-button {
 }
 input[type="file"]::file-selector-button:hover { background: var(--surface-subtle); }
 .field-error[hidden] { display: none; }
+.import-panel { border: 1px dashed #9ea5b9; }
+.import-panel[hidden] { display: none; }
+.import-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.import-actions .primary { width: auto; }
+.import-status { margin: 0; color: var(--success-ink); font-size: 0.8125rem; font-weight: 600; }
+.import-status:empty { display: none; }
+.import-status.failed { color: var(--danger); }
 .upload-status { white-space: pre-line; margin-top: 8px; color: var(--success-ink); font-size: 0.8125rem; font-weight: 600; }
 .upload-status:empty { display: none; }
 .upload-status.failed { color: var(--danger); }
