@@ -131,8 +131,9 @@ publicRouter.get('/product/:slug', async (req, res, next) => {
   cacheBriefly(res);
   // Did you upload your own page for this product? Then that is the page.
   if (product.custom_html) {
+    const { products } = await listPublished();
     res.set('Content-Security-Policy', `sandbox ${CUSTOM_PAGE_SANDBOX}`);
-    return res.send(customProductPage({ product }));
+    return res.send(customProductPage({ product, siteLinks: { products, categories } }));
   }
   // "You may also like": same category first, then the newest from others.
   const [sameCategory, newest] = await Promise.all([

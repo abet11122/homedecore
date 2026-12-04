@@ -75,7 +75,7 @@ export const productSeo = (product, preview = false) => ({
 });
 
 // A plain link to Pinterest's save screen: no tracking script on your page.
-const pinterestLink = (product) =>
+export const pinterestLink = (product) =>
   `https://www.pinterest.com/pin/create/button/?${new URLSearchParams({
     url: `${config.siteUrl}/product/${product.slug}`,
     media: product.image_urls[0],

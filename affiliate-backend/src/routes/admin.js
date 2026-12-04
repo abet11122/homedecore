@@ -22,6 +22,7 @@ import {
   listAll,
   listCategories,
   listCategoryNames,
+  listPublished,
   updateProduct,
 } from '../lib/products.js';
 import { EMPTY_FORM, parseProductForm, toFormValues } from '../lib/validate.js';
@@ -210,14 +211,15 @@ adminRouter.get('/products/:id/preview', loadProduct, async (req, res) => {
 });
 
 // Your own page, shown inside the preview frame above.
-adminRouter.get('/products/:id/preview/page', loadProduct, (req, res) => {
+adminRouter.get('/products/:id/preview/page', loadProduct, async (req, res) => {
+  const { product } = res.locals;
+  if (!product.custom_html) return res.redirect(303, `/admin/products/${product.id}/preview`);
+  const [{ products }, categories] = await Promise.all([listPublished(), listCategories()]);
   res.set({
     'Content-Security-Policy': `sandbox ${CUSTOM_PAGE_SANDBOX}; frame-ancestors 'self'`,
     'X-Frame-Options': 'SAMEORIGIN',
   });
-  const { product } = res.locals;
-  if (!product.custom_html) return res.redirect(303, `/admin/products/${product.id}/preview`);
-  res.send(customProductPage({ product, preview: true }));
+  res.send(customProductPage({ product, preview: true, siteLinks: { products, categories } }));
 });
 
 adminRouter.post('/products/:id/publish', loadProduct, async (req, res) => {
