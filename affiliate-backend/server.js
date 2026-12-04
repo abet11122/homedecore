@@ -27,6 +27,14 @@ app.use((req, res, next) => {
 
 // Serves CSS, JS and the favicon on your computer.
 // On Vercel, everything in /public is served automatically.
+app.use((req, res, next) => {
+  if ((req.method === 'GET' || req.method === 'HEAD') && req.path.length > 1 && req.path.endsWith('/')) {
+    const query = req.originalUrl.slice(req.path.length);
+    return res.redirect(301, req.path.replace(/\/+$/, '') + query);
+  }
+  next();
+});
+
 app.use(express.static(fileURLToPath(new URL('./public', import.meta.url)), { index: false }));
 
 app.use('/admin', adminRouter);

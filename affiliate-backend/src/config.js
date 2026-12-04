@@ -44,6 +44,10 @@ export const config = {
   // Added to style and script links (?v=...) so browsers fetch the new
   // files after every update instead of using an old saved copy.
   assetVersion: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 8) || Date.now().toString(36),
+  // Ownership tags carried over from the old site, so Google Search Console
+  // and AdSense still recognise you. Neither one tracks visitors.
+  googleSiteVerification: optional('GOOGLE_SITE_VERIFICATION', 'TnMLs9NaIrs9_XiBl7Y_KbP7N8XfH5FxyUWXRRBnq4A'),
+  adsenseAccount: optional('ADSENSE_ACCOUNT', 'ca-pub-8497285724891966'),
   // Shown on the Contact page.
   contactEmail: optional('CONTACT_EMAIL', 'mmubasharshahzad40@gmail.com'),
 };

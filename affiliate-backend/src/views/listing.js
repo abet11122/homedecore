@@ -6,7 +6,7 @@ import { layout } from './layout.js';
 export const card = (product, index, heading = 'h2') => html`
   <li class="card">
     <a href="/product/${product.slug}">
-      <img src="${product.image_urls[0]}" alt="" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async">
+      <img src="${product.image_urls[0]}" alt="" width="480" height="600" loading="${index < 4 ? 'eager' : 'lazy'}" decoding="async">
       <div class="card-text">
         <p class="card-category">${product.category}</p>
         <${heading} class="card-title">${product.title}</${heading}>
@@ -41,6 +41,7 @@ export function listingPage({
   hasNext,
   categories,
   active,
+  jsonLd,
 }) {
   const pageLink = (number) => (number === 1 ? path : `${path}?page=${number}`);
 
@@ -68,6 +69,7 @@ export function listingPage({
     image: products[0]?.image_urls[0],
     categories,
     active,
+    jsonLd,
     body,
   });
 }

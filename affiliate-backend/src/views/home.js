@@ -43,6 +43,10 @@ export function homePage({ featured, latest, categories }) {
     image: (featured[0] ?? latest[0])?.image_urls[0],
     categories,
     active: 'home',
+    jsonLd: [
+      { '@type': 'WebSite', name: config.siteName, url: `${config.siteUrl}/`, description: config.siteDescription },
+      { '@type': 'Organization', name: config.siteName, url: `${config.siteUrl}/`, logo: `${config.siteUrl}/favicon.svg` },
+    ],
     body,
   });
 }

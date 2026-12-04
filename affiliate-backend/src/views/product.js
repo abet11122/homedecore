@@ -3,7 +3,7 @@
 
 import { config } from '../config.js';
 import { html } from '../lib/html.js';
-import { DISCLOSURE, layout } from './layout.js';
+import { DISCLOSURE, breadcrumbLd, layout } from './layout.js';
 import { productGrid } from './listing.js';
 
 // Search results show about 160 characters. Cut at a word, not mid-word.
@@ -63,7 +63,15 @@ export const productSeo = (product, preview = false) => ({
   imageAlt: product.title,
   type: 'product',
   noindex: preview,
-  jsonLd: productJsonLd(product),
+  jsonLd: [
+    productJsonLd(product),
+    breadcrumbLd([
+      ['Home', '/'],
+      ['Products', '/products'],
+      [product.category, `/category/${product.category_slug}`],
+      [product.title, `/product/${product.slug}`],
+    ]),
+  ],
 });
 
 // A plain link to Pinterest's save screen: no tracking script on your page.
@@ -96,7 +104,7 @@ export function productPage({ product, categories, related = [], preview = false
       ${adSlot('top')}
 
       <div class="gallery">
-        <img class="gallery-main" src="${mainImage}" alt="${product.title}">
+        <img class="gallery-main" src="${mainImage}" alt="${product.title}" fetchpriority="high" decoding="async">
         ${moreImages.length > 0 && html`<div class="gallery-more">
           ${moreImages.map(
             (url, index) => html`<a href="${url}" target="_blank" rel="noopener">

@@ -14,7 +14,7 @@ import {
 import { SLUG_PATTERN } from '../lib/slug.js';
 import { CUSTOM_PAGE_SANDBOX, customProductPage } from '../views/custom-product.js';
 import { homePage } from '../views/home.js';
-import { INFO_PAGES } from '../views/layout.js';
+import { INFO_PAGES, breadcrumbLd } from '../views/layout.js';
 import { listingPage } from '../views/listing.js';
 import { aboutPage, contactPage, disclosurePage, privacyPage } from '../views/pages.js';
 import { productPage } from '../views/product.js';
@@ -67,6 +67,10 @@ publicRouter.get('/products', async (req, res, next) => {
       hasNext,
       categories,
       active: 'products',
+      jsonLd: breadcrumbLd([
+        ['Home', '/'],
+        ['Products', '/products'],
+      ]),
     })
   );
 });
@@ -105,6 +109,11 @@ publicRouter.get('/category/:slug', async (req, res, next) => {
       hasNext,
       categories,
       active: category.slug,
+      jsonLd: breadcrumbLd([
+        ['Home', '/'],
+        ['Products', '/products'],
+        [category.name, `/category/${category.slug}`],
+      ]),
     })
   );
 });
