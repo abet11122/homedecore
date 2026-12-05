@@ -94,16 +94,16 @@ export function layout({ categories = [], active, body, ...seo }) {
         <span class="logo">${config.siteName}</span>
         <span class="tagline">${config.siteTagline}</span>
       </a>
-      <nav class="shop-nav" aria-label="Shop">
-        <ul>
-          <li><a class="nav-all" href="/products"${current('products')}>All products</a></li>
-          ${categories.map(
-            (category) => html`<li><a href="/category/${category.slug}"${current(category.slug)}>${category.name}</a></li>`
-          )}
-        </ul>
-      </nav>
       <a class="header-cta" href="/products">Shop all</a>
     </div>
+    <nav class="shop-nav" aria-label="Shop">
+      <ul class="wrap">
+        <li><a href="/products"${current('products')}>All products</a></li>
+        ${categories.map(
+          (category) => html`<li><a href="/category/${category.slug}"${current(category.slug)}>${category.name}</a></li>`
+        )}
+      </ul>
+    </nav>
   </header>
 
   <main id="main" class="wrap">${body}</main>

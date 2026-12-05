@@ -82,3 +82,20 @@ if (tabs.length && 'IntersectionObserver' in window) {
     if (target) observer.observe(target);
   });
 }
+
+// Phones: the Amazon bar at the bottom shows only when no big Amazon button
+// is on screen, so there is always exactly one clear way to buy.
+const buyBar = document.querySelector('.mobile-buy-bar');
+const bigButtons = [...document.querySelectorAll('.buy-box, .buy-box-end')];
+if (buyBar && bigButtons.length && 'IntersectionObserver' in window) {
+  const onScreen = new Set();
+  buyBar.classList.add('is-hidden');
+  const buttonObserver = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) onScreen.add(entry.target);
+      else onScreen.delete(entry.target);
+    });
+    buyBar.classList.toggle('is-hidden', onScreen.size > 0);
+  });
+  bigButtons.forEach((box) => buttonObserver.observe(box));
+}
