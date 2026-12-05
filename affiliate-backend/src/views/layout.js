@@ -85,6 +85,9 @@ export function layout({ categories = [], active, body, ...seo }) {
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
+  <div class="announce">
+    <p class="wrap"><span>Hand-picked home decor</span><span aria-hidden="true">&middot;</span><span>Honest pros &amp; cons</span><span class="announce-extra" aria-hidden="true">&middot;</span><span class="announce-extra">Today&rsquo;s prices on Amazon</span></p>
+  </div>
   <header class="site-header">
     <div class="wrap header-row">
       <a class="brand" href="/">
@@ -99,6 +102,7 @@ export function layout({ categories = [], active, body, ...seo }) {
           )}
         </ul>
       </nav>
+      <a class="header-cta" href="/products">Shop all</a>
     </div>
   </header>
 

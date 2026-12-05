@@ -82,8 +82,32 @@ export const pinterestLink = (product) =>
     description: `${product.title}. ${product.short_description}`,
   })}`;
 
+// Small line icons, drawn in the page so no icon font is needed.
+const icon = {
+  arrow: html`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4.5L15.5 10 11 14.5"/></svg>`,
+  lock: html`<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg>`,
+  truck: html`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 5.5h9v8h-9zM11.5 8.5h3.2l2.8 2.8v2.2h-6"/><circle cx="6" cy="14.5" r="1.6"/><circle cx="14.5" cy="14.5" r="1.6"/></svg>`,
+  tag: html`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h6.5l7.5 7.5-6 6-7.5-7.5z"/><circle cx="7" cy="7.5" r="1.2"/></svg>`,
+  pin: html`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5c-3-3.4-5-6.3-5-8.7a5 5 0 0 1 10 0c0 2.4-2 5.3-5 8.7z"/><circle cx="10" cy="8.8" r="1.8"/></svg>`,
+  link: html`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.2 3.2 0 0 0 4.5 0l2.6-2.6a3.2 3.2 0 0 0-4.5-4.5l-1 1M11.5 8.5a3.2 3.2 0 0 0-4.5 0l-2.6 2.6a3.2 3.2 0 0 0 4.5 4.5l1-1"/></svg>`,
+};
+
+const amazonButton = (product, className = 'amazon-button') =>
+  html`<a class="${className}" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">
+    <span>Check price on Amazon</span>${icon.arrow}
+  </a>`;
+
 export function productPage({ product, categories, related = [], preview = false }) {
-  const [mainImage, ...moreImages] = product.image_urls;
+  const images = product.image_urls;
+  const specs = product.specs ?? [];
+  const hasProsCons = product.pros.length > 0 || product.cons.length > 0;
+
+  // The tabs under the photos, one per section that has content.
+  const sections = [
+    ['review', 'Review'],
+    hasProsCons && ['pros-cons', 'Pros & cons'],
+    specs.length > 0 && ['details', 'Key details'],
+  ].filter(Boolean);
 
   const body = html`
     ${preview && html`<p class="preview-banner">
@@ -95,81 +119,130 @@ export function productPage({ product, categories, related = [], preview = false
       <nav class="breadcrumbs" aria-label="Breadcrumb">
         <a href="/">Home</a> <span aria-hidden="true">/</span>
         <a href="/products">Products</a> <span aria-hidden="true">/</span>
-        <a href="/category/${product.category_slug}">${product.category}</a>
+        <a href="/category/${product.category_slug}">${product.category}</a> <span aria-hidden="true">/</span>
+        <span aria-current="page">${product.title}</span>
       </nav>
 
       <div class="product-top">
-        <div class="gallery">
-          <img class="gallery-main" src="${mainImage}" alt="${product.title}" fetchpriority="high" decoding="async">
-          ${moreImages.length > 0 && html`<div class="gallery-more">
-            ${moreImages.map(
-              (url, index) => html`<a href="${url}" target="_blank" rel="noopener">
-                <img src="${url}" alt="${product.title}, photo ${index + 2}" loading="lazy">
-              </a>`
+        <div class="${images.length > 1 ? 'gallery has-thumbs' : 'gallery'}" data-gallery>
+          <figure class="gallery-stage">
+            <img class="gallery-main" src="${images[0]}" alt="${product.title}" width="900" height="1125" fetchpriority="high" decoding="async">
+            ${images.length > 1 && html`<figcaption class="gallery-count"><span data-gallery-index>1</span> / ${images.length}</figcaption>`}
+          </figure>
+          ${images.length > 1 && html`<ul class="gallery-thumbs" aria-label="More photos">
+            ${images.map(
+              (url, index) => html`<li><a href="${url}" target="_blank" rel="noopener" data-index="${index + 1}"${index === 0 ? html` aria-current="true"` : ''}>
+                <img src="${url}" alt="${product.title}, photo ${index + 1}" width="120" height="120" loading="${index < 5 ? 'eager' : 'lazy'}" decoding="async">
+              </a></li>`
             )}
-          </div>`}
+          </ul>`}
         </div>
 
         <div class="product-summary">
-          <a class="summary-category" href="/category/${product.category_slug}">${product.category}</a>
+          <a class="badge" href="/category/${product.category_slug}">${product.category}</a>
           <h1>${product.title}</h1>
           <p class="lead">${product.short_description}</p>
 
-          ${product.pros.length > 0 && html`<ul class="summary-points">
-            ${product.pros.slice(0, 3).map((item) => html`<li>${item}</li>`)}
-          </ul>`}
+          ${product.pros.length > 0 && html`<div class="highlights">
+            <p class="highlights-title">Why we like it</p>
+            <ul class="summary-points">
+              ${product.pros.slice(0, 4).map((item) => html`<li>${item}</li>`)}
+            </ul>
+          </div>`}
 
           <div class="buy-box">
-            <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
+            ${amazonButton(product)}
             <p class="disclosure">${DISCLOSURE}</p>
           </div>
-          <a class="pin-button" href="${pinterestLink(product)}" target="_blank" rel="noopener">Save to Pinterest</a>
+
+          <ul class="trust">
+            <li>${icon.tag}<span>Today&rsquo;s price, shown on Amazon</span></li>
+            <li>${icon.lock}<span>Secure checkout with Amazon</span></li>
+            <li>${icon.truck}<span>Delivery and returns by Amazon</span></li>
+          </ul>
+
+          <div class="share">
+            <a class="share-button pin-button" href="${pinterestLink(product)}" target="_blank" rel="noopener">${icon.pin}<span>Save to Pinterest</span></a>
+            <button class="share-button" type="button" data-copy-link hidden>${icon.link}<span data-copy-label>Copy link</span></button>
+          </div>
         </div>
       </div>
 
       ${adSlot('top')}
 
-      <div class="product-body">
-      <section class="review">
-        <h2>My review</h2>
-        ${paragraphs(product.full_description)}
+      ${sections.length > 1 && html`<nav class="section-tabs" aria-label="On this page">
+        <ul>${sections.map(([id, label]) => html`<li><a href="#${id}">${label}</a></li>`)}</ul>
+      </nav>`}
+
+      <div class="product-layout">
+        <div class="product-body">
+          <section class="review" id="review">
+            <h2>Our review</h2>
+            ${paragraphs(product.full_description)}
+          </section>
+
+          ${adSlot('middle')}
+
+          ${hasProsCons && html`<div class="pros-cons" id="pros-cons">
+            ${checkList('What we like', 'pros', product.pros)}
+            ${checkList('Keep in mind', 'cons', product.cons)}
+          </div>`}
+
+          ${specs.length > 0 && html`<section class="specs" id="details">
+            <h2>Key details</h2>
+            <dl>
+              ${specs.map((line) => {
+                const [name, value] = splitSpec(line);
+                return html`<div><dt>${name}</dt><dd>${value}</dd></div>`;
+              })}
+            </dl>
+          </section>`}
+
+          ${adSlot('bottom')}
+        </div>
+
+        <aside class="side-buy" aria-label="Buy this product">
+          <div class="side-card">
+            <img src="${images[0]}" alt="" width="96" height="96" loading="lazy" decoding="async">
+            <div>
+              <p class="side-category">${product.category}</p>
+              <p class="side-title">${product.title}</p>
+            </div>
+            ${amazonButton(product)}
+            <p class="disclosure">${DISCLOSURE}</p>
+          </div>
+        </aside>
+      </div>
+
+      <section class="buy-box-end" aria-label="Where to buy">
+        <img src="${images[0]}" alt="" width="200" height="200" loading="lazy" decoding="async">
+        <div class="buy-box-end-text">
+          <p class="buy-box-kicker">Ready to make it yours?</p>
+          <p class="buy-box-title">${product.title}</p>
+          <p class="buy-box-note">See today&rsquo;s price, delivery options and reviews on Amazon.</p>
+        </div>
+        <div class="buy-box-end-action">
+          ${amazonButton(product)}
+          <p class="disclosure">${DISCLOSURE}</p>
+        </div>
       </section>
-
-      ${adSlot('middle')}
-
-      ${(product.pros.length > 0 || product.cons.length > 0) && html`<div class="pros-cons">
-        ${checkList('Pros', 'pros', product.pros)}
-        ${checkList('Cons', 'cons', product.cons)}
-      </div>`}
-
-      ${(product.specs ?? []).length > 0 && html`<section class="specs">
-        <h2>Key details</h2>
-        <dl>
-          ${product.specs.map((line) => {
-            const [name, value] = splitSpec(line);
-            return html`<div><dt>${name}</dt><dd>${value}</dd></div>`;
-          })}
-        </dl>
-      </section>`}
-
-      <div class="buy-box buy-box-end">
-        <p class="buy-box-title">${product.title}</p>
-        <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
-        <p class="disclosure">${DISCLOSURE}</p>
-      </div>
-
-      ${adSlot('bottom')}
-      </div>
     </article>
 
     <div class="mobile-buy-bar">
-      <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">Check price on Amazon</a>
+      <img src="${images[0]}" alt="" width="48" height="48" loading="lazy" decoding="async">
+      <p class="mobile-buy-title">${product.title}</p>
+      <a class="amazon-button" href="${product.amazon_url}" target="_blank" rel="sponsored nofollow noopener">View on Amazon</a>
     </div>
 
     ${related.length > 0 && html`<section class="related">
-      <h2>You may also like</h2>
+      <div class="section-head">
+        <h2>You may also like</h2>
+        <a href="/category/${product.category_slug}">More ${product.category}</a>
+      </div>
       ${productGrid(related, 'h3')}
-    </section>`}`;
+    </section>`}
+
+    <script src="/js/site.js?v=${config.assetVersion}" defer></script>`;
 
   return layout({
     ...productSeo(product, preview),

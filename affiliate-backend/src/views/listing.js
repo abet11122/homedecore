@@ -13,7 +13,7 @@ export const card = (product, index, heading = 'h2') => html`
         <span class="card-category">${product.category}</span>
         <${heading} class="card-title">${product.title}</${heading}>
         <span class="card-summary">${product.short_description}</span>
-        <span class="card-more">View details</span>
+        <span class="card-more">View product</span>
       </span>
     </a>
   </li>`;
