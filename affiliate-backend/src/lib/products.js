@@ -52,15 +52,17 @@ export async function listFeatured(limit = 4) {
 
 export async function listCategories() {
   const rows = await fetchAll(() =>
-    newestFirst(products().select('category, category_slug').eq('published', true))
+    newestFirst(products().select('category, category_slug, image_urls').eq('published', true))
   );
-  // One entry per category. The newest product decides how the name is spelled.
-  const names = new Map();
+  // One entry per category. The newest product decides how the name is
+  // spelled and gives the category its photo (used by the homepage tiles).
+  const found = new Map();
   for (const row of rows) {
-    if (!names.has(row.category_slug)) names.set(row.category_slug, row.category);
+    const entry = found.get(row.category_slug);
+    if (!entry) found.set(row.category_slug, { slug: row.category_slug, name: row.category, image: row.image_urls?.[0] });
+    else if (!entry.image) entry.image = row.image_urls?.[0];
   }
-  return [...names]
-    .map(([slug, name]) => ({ slug, name }))
+  return [...found.values()]
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 

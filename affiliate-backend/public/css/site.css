@@ -87,7 +87,9 @@ a:focus-visible, button:focus-visible { outline: 1.5px solid var(--ink); outline
 .tagline { margin-top: 3px; color: var(--muted); font-size: 0.68rem; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; }
 .shop-nav { border-top: 1px solid var(--rule-soft); overflow-x: auto; scrollbar-width: none; }
 .shop-nav::-webkit-scrollbar { display: none; }
-.shop-nav ul { display: flex; justify-content: safe center; gap: 36px; list-style: none; margin-block: 0; padding: 0; }
+.shop-nav ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 28px; list-style: none; margin-block: 0; padding: 0; }
+/* Desktop has the Shop all button, so the menu skips its own All products link. */
+@media (min-width: 961px) { .shop-nav li:first-child { display: none; } }
 .shop-nav li { flex: none; }
 .shop-nav a {
   position: relative;
@@ -276,11 +278,6 @@ body:has(.hero-full) { overflow-x: clip; }
 }
 .hero-feature:hover svg, .edit-lead:hover svg, .edit-list a:hover svg, .category-tile:hover svg { transform: translateX(4px); }
 
-/* The rooms, as a quiet line of links under the hero. */
-.category-strip { border-bottom: 1px solid var(--rule); }
-.category-strip ul { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 48px; margin: 0; padding: 22px 0; list-style: none; }
-.category-strip a { color: var(--ink-soft); font: italic 400 1.2rem/1.6 var(--display); text-decoration: none; transition: color 0.2s; }
-.category-strip a:hover { color: var(--clay); }
 
 /* Our approach: one large sentence and three numbered points. */
 .approach { max-width: 1040px; margin: 120px auto 0; text-align: center; }
@@ -321,6 +318,7 @@ body:has(.hero-full) { overflow-x: clip; }
 .edit-lead-image, .edit-thumb { display: block; overflow: hidden; border-radius: var(--radius); background: var(--stone); }
 .edit-lead-image img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; transition: transform 1.4s var(--ease-out); }
 .edit-lead:hover .edit-lead-image img, .edit-list a:hover img { transform: scale(1.04); }
+.edit-layout:not(.edit-single) .edit-lead-image img { aspect-ratio: 5 / 4; }
 .edit-lead-text { display: grid; justify-items: start; gap: 8px; }
 .edit-lead h3 { margin: 4px 0 4px; font-size: clamp(1.7rem, 3vw, 2.4rem); font-weight: 500; }
 .edit-lead-summary { max-width: 48ch; color: var(--muted); }
@@ -336,21 +334,22 @@ body:has(.hero-full) { overflow-x: clip; }
 .edit-more { color: var(--muted); transition: color 0.2s; }
 .edit-list a:hover .edit-more { color: var(--ink); }
 
-/* Category tiles: tall photographs with the room name on them. */
+/* Category tiles: photographs with the room name on them. Tiles in the last
+   row grow to fill it, so an odd number of categories never leaves a hole. */
 .category-tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
-  gap: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
   list-style: none;
   margin: 0;
   padding: 0;
 }
+.category-tiles li { flex: 1 1 260px; }
 .category-tile {
   position: relative;
   display: flex;
   align-items: flex-end;
-  aspect-ratio: 3 / 4;
-  max-height: 560px;
+  height: clamp(240px, 26vw, 360px);
   overflow: hidden;
   border-radius: var(--radius);
   background: var(--accent);
@@ -768,7 +767,9 @@ body:has(.hero-full) { overflow-x: clip; }
   .site-header { position: static; }
   .header-row { min-height: 64px; }
   .header-cta { min-height: 38px; padding: 0 16px; font-size: 0.7rem; }
-  .shop-nav ul { justify-content: flex-start; gap: 24px; }
+  .shop-nav { -webkit-mask-image: linear-gradient(to right, #000 85%, transparent); mask-image: linear-gradient(to right, #000 85%, transparent); }
+  .shop-nav ul { flex-wrap: nowrap; justify-content: flex-start; gap: 24px; padding-right: 48px; }
+  .edit-layout:not(.edit-single) .edit-lead-image img { aspect-ratio: 4 / 5; }
   .shop-nav a { min-height: 46px; }
   html { scroll-padding-top: 16px; }
   .gallery-main { aspect-ratio: 1; max-height: 68svh; }
@@ -816,16 +817,15 @@ body:has(.hero-full) { overflow-x: clip; }
   .hero-plain { padding: 32px 0 56px; }
   .hero-feature { display: none; }
   .hero-text { margin-bottom: 32px; font-size: 1rem; }
-  .category-strip ul { flex-wrap: nowrap; justify-content: flex-start; gap: 28px; margin-inline: -16px; padding: 16px; overflow-x: auto; scrollbar-width: none; }
-  .category-strip a { white-space: nowrap; }
   .edit-list a { grid-template-columns: 96px minmax(0, 1fr); gap: 18px; padding: 18px 0; }
   .edit-text h3 { font-size: 1.15rem; }
   .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 14px; }
   .grid.grid-few { grid-template-columns: 1fr; }
   .card-title { font-size: 1.05rem; }
   .card-summary { display: none; }
-  .category-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .category-tile { aspect-ratio: 4 / 5; }
+  .category-tiles { gap: 12px; }
+  .category-tiles li { flex-basis: calc(50% - 6px); }
+  .category-tile { height: 210px; }
   .category-name { gap: 6px; padding: 16px; font-size: 1.3rem; }
   .category-cta { font-size: 0.62rem; }
   .filter { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; overflow-x: auto; scrollbar-width: none; }

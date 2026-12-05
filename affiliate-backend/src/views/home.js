@@ -13,8 +13,9 @@ const number = (index) => String(index + 1).padStart(2, '0');
 export function homePage({ featured, latest, categories }) {
   const shown = [...featured, ...latest];
   const spotlight = shown[0];
-  // A photo for each category tile: its newest product shown on this page.
-  const photoFor = (category) => shown.find((product) => product.category_slug === category.slug)?.image_urls[0];
+  // A photo for each category tile: the newest product in that category.
+  const photoFor = (category) =>
+    category.image ?? shown.find((product) => product.category_slug === category.slug)?.image_urls[0];
 
   // "The edit": your featured picks, or the newest pieces when none are ticked.
   const edit = (featured.length > 0 ? featured : latest).slice(0, 4);
@@ -42,12 +43,6 @@ export function homePage({ featured, latest, categories }) {
         </a>`}
       </div>
     </section>
-
-    ${categories.length > 0 && html`<nav class="category-strip" aria-label="Shop by room">
-      <ul>
-        ${categories.map((category) => html`<li><a href="/category/${category.slug}">${category.name}</a></li>`)}
-      </ul>
-    </nav>`}
 
     <section class="approach">
       <p class="eyebrow">Our approach</p>
