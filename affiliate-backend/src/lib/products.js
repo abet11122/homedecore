@@ -74,7 +74,7 @@ export async function findPublishedBySlug(slug) {
 
 export function listSitemapEntries() {
   return fetchAll(() =>
-    newestFirst(products().select('slug, category_slug').eq('published', true))
+    newestFirst(products().select('slug, category_slug, created_at, image_urls').eq('published', true))
   );
 }
 

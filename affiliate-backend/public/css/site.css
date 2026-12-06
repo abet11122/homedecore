@@ -81,6 +81,15 @@ a:focus-visible, button:focus-visible { outline: 1.5px solid var(--ink); outline
 /* Two rows: the name and the Shop all button, then the categories. The
    category row scrolls sideways when there are more than fit, so it can
    never run under the button. */
+/* A soft shadow appears under the header once the page scrolls (in browsers
+   that support scroll-driven animations; others simply keep the line). */
+@supports (animation-timeline: scroll()) {
+  .site-header { animation: header-lift linear both; animation-timeline: scroll(); animation-range: 0 80px; }
+  @keyframes header-lift { to { box-shadow: 0 10px 30px -18px rgb(27 25 22 / 0.35); background: rgb(248 245 240 / 0.92); } }
+}
+@supports (backdrop-filter: blur(1px)) {
+  .site-header { -webkit-backdrop-filter: saturate(1.4) blur(12px); backdrop-filter: saturate(1.4) blur(12px); }
+}
 .header-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; }
 .brand { display: grid; min-width: 0; color: var(--ink); text-decoration: none; }
 .logo { font: 600 1.6rem/1.1 var(--display); letter-spacing: -0.02em; }
@@ -378,7 +387,8 @@ body:has(.hero-full) { overflow-x: clip; }
   gap: 8px 24px;
   padding-bottom: 28px;
 }
-.page-heading h1 { margin-bottom: 8px; font-size: clamp(2.4rem, 5vw, 3.8rem); }
+.page-heading .eyebrow { margin-bottom: 10px; }
+.page-heading h1 { margin-bottom: 12px; font-size: clamp(2.4rem, 5vw, 3.8rem); font-weight: 500; letter-spacing: -0.03em; }
 .page-heading p { max-width: 60ch; margin: 0; color: var(--muted); }
 .result-count { margin: 0 0 6px; color: var(--muted); }
 
@@ -471,8 +481,17 @@ body:has(.hero-full) { overflow-x: clip; }
 }
 .grid-few .card a:hover .card-more { background: var(--ink); color: var(--paper); }
 
-.pager { display: flex; justify-content: space-between; margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--rule); }
-.pager a { padding-block: 8px; text-decoration: none; }
+/* Cards rise gently into view as you scroll (supporting browsers only). */
+@supports (animation-timeline: view()) {
+  .grid .card { animation: card-in linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  @keyframes card-in { from { opacity: 0; transform: translateY(24px); } }
+}
+
+.pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; margin-top: 72px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.pager a { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 1px solid var(--ink); border-radius: 999px; text-decoration: none; transition: background-color 0.25s, color 0.25s; }
+.pager a:last-child { justify-self: end; }
+.pager a:hover { background: var(--ink); color: var(--paper); }
+.pager-current { color: var(--muted); font: italic 400 1.1rem/1 var(--display); }
 
 /* Product page */
 .breadcrumbs { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-bottom: 28px; color: var(--muted); }
@@ -556,6 +575,8 @@ body:has(.hero-full) { overflow-x: clip; }
   text-decoration: none;
 }
 .badge:hover { background: var(--accent); color: var(--paper); }
+.byline { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: -4px 0 18px; color: var(--muted); font-size: 0.85rem; }
+.byline a { color: var(--ink-soft); font-weight: 500; }
 .product-summary h1 { margin-bottom: 16px; font-size: clamp(1.9rem, 3vw, 2.6rem); line-height: 1.1; }
 .lead { margin: 0 0 24px; color: var(--ink-soft); font-size: 1.05rem; line-height: 1.65; }
 
@@ -811,6 +832,8 @@ body:has(.hero-full) { overflow-x: clip; }
   main { padding-top: 24px; }
   .breadcrumbs { margin-bottom: 16px; font-size: 0.66rem; }
   .breadcrumbs > :nth-child(-n+4) { display: none; }
+  .listing-crumbs { display: none; }
+  .pager a { padding: 0 16px; }
   .product-summary h1 { font-size: 1.75rem; }
   .lead { font-size: 1rem; }
   .hero-full { min-height: min(88svh, 680px); }
@@ -843,5 +866,5 @@ body:has(.hero-full) { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; }
   .card a:hover img, .category-tile:hover img, .edit-lead:hover img, .edit-list a:hover img { transform: none; }
-  .hero-photo { animation: none; }
+  .hero-photo, .grid .card, .site-header { animation: none; }
 }

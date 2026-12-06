@@ -36,6 +36,8 @@ export function seoTags({
   type = 'website',
   publishedAt,
   noindex = false,
+  prev,
+  next,
   jsonLd,
 }) {
   const url = config.siteUrl + path;
@@ -44,10 +46,14 @@ export function seoTags({
   <meta name="description" content="${description}">
   ${noindex
     ? html`<meta name="robots" content="noindex">`
-    : html`<link rel="canonical" href="${url}">
+    : html`<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+  <link rel="canonical" href="${url}">
   <meta property="og:url" content="${url}">`}
+  ${prev && html`<link rel="prev" href="${config.siteUrl + prev}">`}
+  ${next && html`<link rel="next" href="${config.siteUrl + next}">`}
 
   <meta property="og:type" content="${type}">
+  <meta property="og:locale" content="en_US">
   <meta property="og:site_name" content="${config.siteName}">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${description}">
@@ -75,11 +81,14 @@ export function layout({ categories = [], active, body, ...seo }) {
   <meta name="viewport" content="width=device-width, initial-scale=1">
   ${seoTags(seo)}
 
+  <meta name="theme-color" content="#1f3a32">
   <meta name="google-site-verification" content="${config.googleSiteVerification}">
   <meta name="google-adsense-account" content="${config.adsenseAccount}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="sitemap" type="application/xml" href="/sitemap.xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap">
   <link rel="stylesheet" href="/css/site.css?v=${config.assetVersion}">
   ${config.showAds && html`<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${config.adsenseAccount}" crossorigin="anonymous"></script>`}
 </head>

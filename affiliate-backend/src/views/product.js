@@ -36,8 +36,25 @@ export const splitSpec = (line) => {
   return [line.slice(0, at).trim(), line.slice(at + 1).trim()];
 };
 
+// Who wrote the review: your name if OWNER_NAME is set, otherwise the site.
+const reviewAuthor = () =>
+  config.ownerName
+    ? { '@type': 'Person', name: config.ownerName, url: `${config.siteUrl}/about` }
+    : { '@type': 'Organization', name: config.siteName, url: `${config.siteUrl}/` };
+
+const notesLd = (items) => ({
+  '@type': 'ItemList',
+  itemListElement: items.map((name, index) => ({ '@type': 'ListItem', position: index + 1, name })),
+});
+
+// "2026-12-06T..." -> "6 December 2026".
+const readableDate = (timestamp) =>
+  timestamp &&
+  new Date(timestamp).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
 // Product data for Google ("structured data"). There is no price in it on
-// purpose: prices are never shown on this site.
+// purpose: prices are never shown on this site. The review, with its pros
+// and cons, can show in search results as an editorial review.
 const productJsonLd = (product) => ({
   '@context': 'https://schema.org',
   '@type': 'Product',
@@ -52,6 +69,16 @@ const productJsonLd = (product) => ({
       return { '@type': 'PropertyValue', name, value };
     }),
   }),
+  review: {
+    '@type': 'Review',
+    name: `${product.title} review`,
+    author: reviewAuthor(),
+    publisher: { '@type': 'Organization', name: config.siteName },
+    ...(product.created_at && { datePublished: product.created_at.slice(0, 10) }),
+    reviewBody: product.short_description,
+    ...(product.pros.length > 0 && { positiveNotes: notesLd(product.pros) }),
+    ...(product.cons.length > 0 && { negativeNotes: notesLd(product.cons) }),
+  },
 });
 
 // The SEO details of a product page, built from what you saved: the product
@@ -132,6 +159,10 @@ export function productPage({ product, categories, related = [], preview = false
         <div class="product-summary">
           <a class="badge" href="/category/${product.category_slug}">${product.category}</a>
           <h1>${product.title}</h1>
+          <p class="byline">
+            Reviewed by <a href="/about">${config.ownerName || config.siteName}</a>
+            ${product.created_at && html`<span aria-hidden="true">&middot;</span> <time datetime="${product.created_at.slice(0, 10)}">${readableDate(product.created_at)}</time>`}
+          </p>
           <p class="lead">${product.short_description}</p>
 
           ${product.pros.length > 0 && html`<div class="highlights">

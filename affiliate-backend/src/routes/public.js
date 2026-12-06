@@ -14,7 +14,7 @@ import {
 import { SLUG_PATTERN } from '../lib/slug.js';
 import { CUSTOM_PAGE_SANDBOX, customProductPage } from '../views/custom-product.js';
 import { homePage } from '../views/home.js';
-import { INFO_PAGES, breadcrumbLd } from '../views/layout.js';
+import { INFO_PAGES } from '../views/layout.js';
 import { listingPage } from '../views/listing.js';
 import { aboutPage, contactPage, disclosurePage, privacyPage } from '../views/pages.js';
 import { productPage } from '../views/product.js';
@@ -57,20 +57,21 @@ publicRouter.get('/products', async (req, res, next) => {
   cacheBriefly(res);
   res.send(
     listingPage({
-      title: `All products | ${config.siteName}`,
-      description: `Every home decor product on ${config.siteName}, with notes, pros and cons. Filter by category.`,
+      title: `Home Decor Ideas & Honest Product Picks | ${config.siteName}`,
+      description: `Browse every hand-picked home decor product on ${config.siteName}, each with an honest review, pros and cons. Filter by room or category.`,
+      eyebrow: 'The collection',
       heading: 'All products',
-      intro: 'Choose a category to narrow the list.',
+      intro: 'Every piece we have chosen, newest first, each with honest notes, pros and cons. Choose a category to narrow the list.',
       path: '/products',
+      crumbs: [
+        ['Home', '/'],
+        ['Products', '/products'],
+      ],
       products,
       page,
       hasNext,
       categories,
       active: 'products',
-      jsonLd: breadcrumbLd([
-        ['Home', '/'],
-        ['Products', '/products'],
-      ]),
     })
   );
 });
@@ -101,20 +102,22 @@ publicRouter.get('/category/:slug', async (req, res, next) => {
   cacheBriefly(res);
   res.send(
     listingPage({
-      title: `${category.name} | ${config.siteName}`,
-      description: `Browse ${category.name} products on ${config.siteName}, each with notes, pros and cons.`,
+      title: `${category.name} Decor Ideas & Honest Reviews | ${config.siteName}`,
+      description: `The best ${category.name.toLowerCase()} decor ideas, hand-picked on ${config.siteName}. Each piece has an honest review with pros, cons and key details before you buy.`,
+      eyebrow: 'Shop by category',
       heading: category.name,
+      intro: `Hand-picked ${category.name.toLowerCase()} pieces, each with honest notes, pros and cons, so you can choose with confidence.`,
       path: `/category/${category.slug}`,
+      crumbs: [
+        ['Home', '/'],
+        ['Products', '/products'],
+        [category.name, `/category/${category.slug}`],
+      ],
       products,
       page,
       hasNext,
       categories,
       active: category.slug,
-      jsonLd: breadcrumbLd([
-        ['Home', '/'],
-        ['Products', '/products'],
-        [category.name, `/category/${category.slug}`],
-      ]),
     })
   );
 });
@@ -165,23 +168,39 @@ publicRouter.get(['/post/*rest', '/tag/*rest', '/author/*rest', '/tools/*rest'],
 );
 
 publicRouter.get('/sitemap.xml', async (req, res) => {
+  // Newest first, so the first product of each category is its latest change.
   const entries = await listSitemapEntries();
-  const paths = [
-    '/',
-    '/products',
-    ...INFO_PAGES.map(([path]) => path),
-    ...new Set(entries.map((entry) => `/category/${entry.category_slug}`)),
-    ...entries.map((entry) => `/product/${entry.slug}`),
+  const day = (timestamp) => timestamp?.slice(0, 10);
+  const newest = day(entries[0]?.created_at);
+  const categoryDates = new Map();
+  for (const entry of entries) {
+    if (!categoryDates.has(entry.category_slug)) categoryDates.set(entry.category_slug, day(entry.created_at));
+  }
+
+  // [path, last changed, photos]. Photos help the pages show up in Google Images.
+  const pages = [
+    ['/', newest],
+    ['/products', newest],
+    ...[...categoryDates].map(([slug, date]) => [`/category/${slug}`, date]),
+    ...entries.map((entry) => [`/product/${entry.slug}`, day(entry.created_at), entry.image_urls ?? []]),
+    ...INFO_PAGES.map(([path]) => [path]),
   ];
-  const urls = paths
-    .map((path) => `  <url><loc>${escapeHtml(config.siteUrl + path)}</loc></url>`)
+  const urls = pages
+    .map(([path, lastmod, images = []]) => {
+      const parts = [`<loc>${escapeHtml(config.siteUrl + path)}</loc>`];
+      if (lastmod) parts.push(`<lastmod>${lastmod}</lastmod>`);
+      for (const image of images.slice(0, 10)) {
+        parts.push(`<image:image><image:loc>${escapeHtml(image)}</image:loc></image:image>`);
+      }
+      return `  <url>${parts.join('')}</url>`;
+    })
     .join('\n');
 
   cacheBriefly(res);
   res
     .type('application/xml')
     .send(
-      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls}\n</urlset>\n`
     );
 });
 

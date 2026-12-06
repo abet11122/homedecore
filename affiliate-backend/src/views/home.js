@@ -129,12 +129,38 @@ export function homePage({ featured, latest, categories }) {
     description: config.siteDescription,
     path: '/',
     image: spotlight?.image_urls[0],
+    imageAlt: spotlight?.title,
     categories,
     active: 'home',
     jsonLd: [
-      { '@type': 'WebSite', name: config.siteName, url: `${config.siteUrl}/`, description: config.siteDescription },
-      { '@type': 'Organization', name: config.siteName, url: `${config.siteUrl}/`, logo: `${config.siteUrl}/favicon.svg` },
-    ],
+      {
+        '@type': 'WebSite',
+        '@id': `${config.siteUrl}/#website`,
+        name: config.siteName,
+        url: `${config.siteUrl}/`,
+        description: config.siteDescription,
+        inLanguage: 'en',
+        publisher: { '@id': `${config.siteUrl}/#organization` },
+      },
+      {
+        '@type': 'Organization',
+        '@id': `${config.siteUrl}/#organization`,
+        name: config.siteName,
+        url: `${config.siteUrl}/`,
+        logo: `${config.siteUrl}/favicon.svg`,
+        description: config.siteDescription,
+      },
+      shown.length > 0 && {
+        '@type': 'ItemList',
+        name: 'Featured and latest pieces',
+        itemListElement: shown.slice(0, 12).map((product, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: `${config.siteUrl}/product/${product.slug}`,
+          name: product.title,
+        })),
+      },
+    ].filter(Boolean),
     body,
   });
 }
